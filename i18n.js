@@ -39,6 +39,7 @@ const loadTranslations = () => {
       clickAyahForTafsir: "انقر على الآية لعرض التفسير",
       tafsir: "التفسير",
       dailyDhikr: "الذكر اليومي",
+      verseOfTheDay: "آية اليوم",
       currentPhrase: "العبارة الحالية",
       tasbihTab: "تسبيح",
       // General
@@ -478,6 +479,7 @@ const loadTranslations = () => {
       clickAyahForTafsir: "Click on any verse to view its Tafsir",
       tafsir: "Tafsir",
       dailyDhikr: "Daily Dhikr",
+      verseOfTheDay: "Verse of the Day",
       currentPhrase: "Current Phrase",
       tasbihTab: "Tasbih",
       // General
@@ -907,6 +909,7 @@ const loadTranslations = () => {
       readQuranDesc: "Baca Al-Qur'an",
       clickAyahForTafsir: "Klik ayat mana pun untuk melihat tafsirnya",
       dailyDhikr: "Dzikir Harian",
+      verseOfTheDay: "Ayat Hari Ini",
       currentPhrase: "Frasa Saat Ini",
       loading: "Memuat...",
       settings: "Pengaturan",
@@ -976,6 +979,7 @@ const loadTranslations = () => {
       readQuranDesc: "Kur'an-ı Kerim'i Okuyun",
       clickAyahForTafsir: "Tefsirini görmek için bir ayete tıklayın",
       dailyDhikr: "Günlük Zikir",
+      verseOfTheDay: "Günün Ayeti",
       currentPhrase: "Mevcut İfade",
       loading: "Yükleniyor...",
       settings: "Ayarlar",

@@ -1,11 +1,9 @@
-
 import { t, getCurrentLanguage } from '../i18n.js';
-import { createSpinner } from './Spinner.js';
-import { BookOpenIcon, ListenIcon, HadithIcon, ClockIcon, CalendarIcon, ShieldIcon, BeadsIcon, ChevronRightIcon, QuizIcon, BookmarkIcon, EmailIcon, CheckCircleIcon, QuranIcon, QiblaIcon, SparklesIcon, UsersIcon, MoonIcon } from './Icons.js';
+import { BookOpenIcon, ListenIcon, HadithIcon, ClockIcon, ShieldIcon, BeadsIcon, ChevronRightIcon, QuizIcon, BookmarkIcon, QiblaIcon, UsersIcon } from './Icons.js';
 import { fetchWithRetry } from '../utils/fetchUtils.js';
 
 // --- HELPER FUNCTIONS ---
-const getGreeting = () => {    
+const getGreeting = () => {
     const hour = new Date().getHours();
     if (hour < 12) return t('greetingMorning');
     if (hour < 18) return t('greetingAfternoon');
@@ -22,7 +20,7 @@ const getHijriDate = async () => {
         const { date, hijri } = JSON.parse(cachedData);
         if (date === today) return hijri;
     }
-    
+
     try {
         const response = await fetchWithRetry(`https://api.aladhan.com/v1/gToH?date=${now.getDate()}-${now.getMonth()+1}-${now.getFullYear()}`);
         const data = await response.json();
@@ -42,7 +40,7 @@ const getHijriDate = async () => {
 const getPrayerTimes = async () => {
     const location = JSON.parse(localStorage.getItem('prayerLocation'));
     if (!location) return null;
-    
+
     const CACHE_KEY = `prayer_times_${location.city}`;
     const cachedData = localStorage.getItem(CACHE_KEY);
     const today = new Date().toISOString().split('T')[0];
@@ -84,13 +82,13 @@ const getDailyAyah = async () => {
         const diff = new Date() - start;
         const oneDay = 1000 * 60 * 60 * 24;
         const dayOfYear = Math.floor(diff / oneDay);
-        
+
         // Pseudo-random but consistent for the day
-        const ayahNumber = (dayOfYear * 137) % 6236 + 1; 
+        const ayahNumber = (dayOfYear * 137) % 6236 + 1;
 
         const response = await fetchWithRetry(`https://api.alquran.cloud/v1/ayah/${ayahNumber}/${edition}`);
         const data = await response.json();
-        
+
         if (data.code === 200) {
             const ayahData = {
                 text: data.data.text,
@@ -108,269 +106,209 @@ const getDailyAyah = async () => {
     }
 };
 
-const getDailyHadith = async () => {
-    const CACHE_KEY = 'daily_hadith';
-    const cachedData = localStorage.getItem(CACHE_KEY);
-    const today = new Date().toISOString().split('T')[0];
-    const lang = getCurrentLanguage();
-    
-    const langMap = { 'en': 'eng', 'ar': 'ara', 'id': 'ind', 'tr': 'tur' };
-    const langCode = langMap[lang] || 'eng';
-    const edition = `${langCode}-bukhari`;
-
-    if (cachedData) {
-        const { date, hadith, lang: cachedLang } = JSON.parse(cachedData);
-        if (date === today && cachedLang === lang) return hadith;
+// Next prayer: the first of today's prayers still ahead, otherwise
+// tomorrow's Fajr (so the countdown target is always in the future).
+const getNextPrayer = (timings) => {
+    const prayerOrder = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+    const now = new Date();
+    for (const name of prayerOrder) {
+        const [h, m] = timings[name].split(':').map(Number);
+        const d = new Date(now);
+        d.setHours(h, m, 0, 0);
+        if (d > now) return { name, time: timings[name], date: d };
     }
+    const [h, m] = timings.Fajr.split(':').map(Number);
+    const d = new Date(now);
+    d.setDate(d.getDate() + 1);
+    d.setHours(h, m, 0, 0);
+    return { name: 'Fajr', time: timings.Fajr, date: d };
+};
 
+const formatCountdown = (target) => {
+    const mins = Math.max(0, Math.floor((target - new Date()) / 60000));
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return h > 0 ? `${h}h ${m}m` : `${m}m`;
+};
+
+const getLastRead = () => {
     try {
-        const start = new Date(new Date().getFullYear(), 0, 0);
-        const diff = new Date() - start;
-        const oneDay = 1000 * 60 * 60 * 24;
-        const dayOfYear = Math.floor(diff / oneDay);
-        
-        // Bukhari has around 7563 hadiths
-        const hadithNumber = (dayOfYear * 47) % 7000 + 1; 
-
-        const response = await fetchWithRetry(`https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/${edition}/${hadithNumber}.json`);
-        const data = await response.json();
-        
-        if (data && data.hadiths && data.hadiths.length > 0) {
-            const hadithData = {
-                text: data.hadiths[0].text || data.hadiths[0].hadith,
-                collection: 'Sahih al-Bukhari',
-                number: data.hadiths[0].hadithnumber || data.hadiths[0].number
-            };
-            
-            // Clean up HTML tags
-            if (typeof hadithData.text === 'string') {
-                hadithData.text = hadithData.text.replace(/<[^>]*>?/gm, '');
-            }
-            
-            localStorage.setItem(CACHE_KEY, JSON.stringify({ date: today, hadith: hadithData, lang }));
-            return hadithData;
-        }
+        const data = JSON.parse(localStorage.getItem('quran_last_read'));
+        if (data && Number.isFinite(data.surah) && Number.isFinite(data.ayah)) return data;
         return null;
     } catch (e) {
-        console.error("Failed to fetch daily hadith:", e);
         return null;
     }
 };
 
-// --- RENDER FUNCTIONS ---
-const renderHeroSection = (container, state) => {
-    const heroContainer = document.createElement('div');
-    heroContainer.className = "p-4 md:p-6 rounded-2xl glass border border-white/20 dark:border-slate-800/50 shadow-sm relative overflow-hidden group transition-colors";
-    
-    const greetingText = getGreeting();
+// --- SECTION PIECES (one shared language: solid white cards, one
+// section header style, no glass, no entrance animation) ---
+const sectionHeader = (title) => `
+    <h3 class="font-bold font-display text-lg text-slate-900 mb-4 flex items-center gap-2">
+        <span class="w-1.5 h-6 bg-theme-500 rounded-full"></span>
+        ${title}
+    </h3>
+`;
 
-    const renderHeroContent = () => {
-        let nextPrayerHtml = '';
-        if (state.prayerTimes) {
-            const prayerOrder = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
-            const timings = state.prayerTimes.timings;
-            const now = new Date();
-            let nextPrayerName = null;
-            let nextPrayerTime = Infinity;
+const renderGreeting = (container) => {
+    const now = new Date();
+    const block = document.createElement('div');
+    block.innerHTML = `
+        <p class="text-sm text-slate-500 font-medium">${now.toLocaleDateString(getCurrentLanguage(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+        <h1 class="text-2xl md:text-3xl font-bold font-display text-slate-900 tracking-tight mt-1">${getGreeting()}</h1>
+        <p class="text-sm text-slate-500 font-medium mt-1"><span id="hijri-date">...</span></p>
+    `;
+    container.appendChild(block);
+};
 
-            prayerOrder.forEach(name => {
-                const [hours, minutes] = timings[name].split(':').map(Number);
-                const prayerDate = new Date(now);
-                prayerDate.setHours(hours, minutes, 0, 0);
-                if (prayerDate > now && prayerDate < nextPrayerTime) {
-                    nextPrayerTime = prayerDate;
-                    nextPrayerName = name;
-                }
-            });
+// One card, one job: the next prayer only. The full five-prayer list
+// lives on the Prayer Times tab, so home no longer duplicates it.
+const renderNextPrayerCard = (container, state) => {
+    const card = document.createElement('div');
+    card.id = 'next-prayer-card';
+    card.className = 'bg-white border border-slate-200 rounded-2xl shadow-sm p-5';
 
-            if (!nextPrayerName) nextPrayerName = 'Fajr';
-            
-            nextPrayerHtml = `
-                <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-theme-500/10 border border-theme-500/20 text-theme-700 dark:text-theme-400">
-                    <span class="relative flex h-2 w-2">
-                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-theme-400 opacity-75"></span>
-                        <span class="relative inline-flex rounded-full h-2 w-2 bg-theme-500"></span>
-                    </span>
-                    <span class="text-[10px] font-bold uppercase tracking-wider">${t(`prayer_${nextPrayerName}`) || nextPrayerName} ${timings[nextPrayerName]}</span>
-                </div>
-            `;
-        }
-
-        heroContainer.innerHTML = `
-            
-            
-            <div class="flex flex-col md:flex-row justify-between items-center relative z-10 gap-4">
-                <div class="flex flex-col md:flex-row items-center gap-4 text-center md:text-left rtl:md:text-right">
-                    <div class="w-12 h-12 rounded-2xl bg-theme-500/10 flex items-center justify-center text-theme-600 dark:text-theme-400 shadow-inner">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="M20 12h2"/><path d="m19.07 4.93-1.41 1.41"/><path d="M15.94 10.94 19 8"/><path d="m3 21 9-9"/><path d="M12.26 5.74a5 5 0 1 0-5.96 5.96"/><path d="M17.07 17.07 20 20"/></svg>
-                    </div>
-                    <div class="space-y-0.5">
-                        <h1 class="text-xl md:text-2xl font-bold font-display text-slate-900 dark:text-white tracking-tight">${greetingText}</h1>
-                        <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
-                            <p class="text-slate-500 dark:text-slate-400 text-xs font-medium">${t('welcomeMessage')}</p>
-                            ${nextPrayerHtml}
+    const fill = () => {
+        if (!state.prayerTimes) {
+            card.innerHTML = `
+                <div class="flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <div class="w-11 h-11 shrink-0 rounded-xl bg-theme-500/10 flex items-center justify-center text-theme-600">
+                            ${ClockIcon({ className: 'w-5 h-5' })}
+                        </div>
+                        <div>
+                            <p class="font-bold text-sm text-slate-900">${t('prayerTimes')}</p>
+                            <p class="text-xs text-slate-500 mt-0.5">${t('setupPrayerTimes')}</p>
                         </div>
                     </div>
+                    <a href="#" data-nav="adhan" class="shrink-0 px-4 py-2.5 bg-theme-600 text-white text-xs font-bold rounded-xl">${t('setupNow')}</a>
                 </div>
-                
-                <div class="flex items-center gap-4 md:gap-6">
-                    <div class="text-center md:text-right rtl:md:text-left">
-                        <div id="live-clock" class="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white font-display tracking-tight tabular-nums"></div>
+            `;
+            return;
+        }
+        const next = getNextPrayer(state.prayerTimes.timings);
+        state.nextPrayer = next;
+        const location = JSON.parse(localStorage.getItem('prayerLocation') || 'null');
+        card.innerHTML = `
+            <div class="flex items-center justify-between gap-4">
+                <div class="flex items-center gap-4 min-w-0">
+                    <div class="w-11 h-11 shrink-0 rounded-xl bg-theme-500/10 flex items-center justify-center text-theme-600">
+                        ${ClockIcon({ className: 'w-5 h-5' })}
                     </div>
-                    <div class="h-8 w-px bg-slate-200 dark:bg-slate-800 hidden md:block"></div>
-                    <div class="flex flex-col items-center md:items-end gap-0.5 text-slate-500 dark:text-slate-400 text-[9px] md:text-[10px]">
-                        <span class="flex items-center gap-1 font-medium">
-                            ${CalendarIcon({className: 'w-3 h-3'})} <span id="gregorian-date"></span>
-                        </span>
-                        <span class="flex items-center gap-1 font-bold text-slate-700 dark:text-slate-300">
-                            ${CalendarIcon({className: 'w-3 h-3'})} <span id="hijri-date">${createSpinner('...').outerHTML}</span>
-                        </span>
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${t('nextPrayer')}</p>
+                        <p class="text-lg font-bold font-display text-slate-900 leading-tight truncate">${t(`prayer_${next.name}`) || next.name} <span class="font-medium text-slate-500 text-base">• ${next.time}</span></p>
+                        <p class="text-xs text-slate-500 mt-0.5"><span id="next-prayer-countdown">${formatCountdown(next.date)}</span>${location ? ` • ${location.city}` : ''}</p>
                     </div>
                 </div>
+                <a href="#" data-nav="adhan" class="shrink-0 text-xs font-bold text-theme-600 flex items-center gap-1">
+                    ${t('viewAll')} ${ChevronRightIcon({ className: 'w-4 h-4' })}
+                </a>
             </div>
         `;
     };
 
-    renderHeroContent();
-    state.renderHeroContent = renderHeroContent;
-    container.appendChild(heroContainer);
+    fill();
+    state.fillNextPrayer = fill;
+    container.appendChild(card);
 };
 
-const renderPrayerWidget = (container, state) => {
-    const prayerContainer = document.createElement('div');
-    prayerContainer.id = 'prayer-times-widget';
-    prayerContainer.className = 'h-full fade-in stagger-1';
-    
-    if (state.prayerTimes) {
-        const prayerOrder = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
-        const timings = state.prayerTimes.timings;
-        const now = new Date();
-        const location = JSON.parse(localStorage.getItem('prayerLocation'));
-        let nextPrayerName = null;
-        let nextPrayerTime = Infinity;
-
-        prayerOrder.forEach(name => {
-            const [hours, minutes] = timings[name].split(':').map(Number);
-            const prayerDate = new Date(now);
-            prayerDate.setHours(hours, minutes, 0, 0);
-            if (prayerDate > now && prayerDate < nextPrayerTime) {
-                nextPrayerTime = prayerDate;
-                nextPrayerName = name;
-            }
-        });
-
-        if (!nextPrayerName) nextPrayerName = 'Fajr';
-        
-        prayerContainer.innerHTML = `
-            <div class="p-6 glass-card rounded-2xl h-full flex flex-col transition-colors border border-slate-200/50 dark:border-slate-700/50">
-                <div class="flex justify-between items-start mb-6">
-                    <div class="flex flex-col gap-1">
-                        <div class="flex items-center gap-2">
-                            <div class="w-8 h-8 rounded-lg bg-theme-500/10 flex items-center justify-center text-theme-600 dark:text-theme-400">
-                                ${ClockIcon({className: 'w-5 h-5'})}
-                            </div>
-                            <h3 class="font-bold font-display text-lg text-slate-900 dark:text-white">${t('prayerTimes')}</h3>
-                        </div>
-                        ${location ? `<p class="text-xs font-bold text-theme-600 dark:text-theme-400 uppercase tracking-[0.2em] pl-10">${location.city}</p>` : ''}
-                    </div>
-                    <a href="#" data-nav="adhan" class="text-xs font-bold text-theme-600 dark:text-theme-400 hover:underline flex items-center gap-1 mt-1">
-                        ${t('viewAll')}
-                    </a>
-                </div>
-                <div class="space-y-2 flex-grow">
-                    ${prayerOrder.map(name => {
-                        const isActive = name === nextPrayerName;
-                        return `
-                        <div class="p-3.5 rounded-2xl flex items-center justify-between transition-colors ${isActive ? 'bg-theme-600 text-white shadow-md z-10' : 'bg-slate-50 text-slate-700 hover:bg-white border border-transparent hover:border-slate-200'}">
-                            <div class="flex items-center gap-3">
-                                <span class="text-[10px] font-black uppercase tracking-widest opacity-60">${t(`prayer_${name}`)}</span>
-                            </div>
-                            <p class="text-base font-display font-bold tabular-nums">${timings[name]}</p>
-                        </div>
-                    `}).join('')}
-                </div>
-            </div>
-        `;
-    } else {
-         prayerContainer.innerHTML = `
-            <div class="p-6 glass-card rounded-2xl text-center flex flex-col items-center border border-slate-200/50 dark:border-slate-700/50">
-                 <div class="w-12 h-12 glass rounded-full flex items-center justify-center text-slate-400 dark:text-slate-500 mb-4">
-                    ${ClockIcon({className: 'w-6 h-6'})}
-                 </div>
-                 <h4 class="text-lg font-bold text-slate-900 dark:text-white mb-1">${t('prayerTimes')}</h4>
-                 <p class="text-slate-500 dark:text-slate-400 mb-6 text-xs max-w-[180px]">${t('setupPrayerTimes')}</p>
-                 <a href="#" data-nav="adhan" class="w-full py-3 bg-theme-600 text-white text-xs font-bold rounded-xl hover:bg-theme-700 shadow-sm transition-colors">${t('setupNow')}</a>
-            </div>
-        `;
-    }
-    
-    container.appendChild(prayerContainer);
-};
-
-const renderQuickLinks = (container) => {
-    // Quick Links Section - Now at the top
-    const linksHeader = document.createElement('h3');
-    linksHeader.className = "font-bold font-display text-lg md:text-xl text-slate-900 dark:text-white mb-4 flex items-center gap-2";
-    linksHeader.innerHTML = `
-        <span class="w-1.5 h-6 bg-theme-500 rounded-full"></span>
-        ${t('explore') || 'Explore'}
+const renderContinueReading = (container) => {
+    const lastRead = getLastRead();
+    if (!lastRead) return;
+    const card = document.createElement('a');
+    card.href = '#';
+    card.dataset.nav = 'quran';
+    card.dataset.surah = String(lastRead.surah);
+    card.dataset.ayah = String(lastRead.ayah);
+    card.className = 'block bg-white border border-slate-200 rounded-2xl shadow-sm p-5 flex items-center gap-4';
+    card.innerHTML = `
+        <div class="w-11 h-11 shrink-0 rounded-xl bg-theme-500/10 flex items-center justify-center text-theme-600">
+            ${BookOpenIcon({ className: 'w-5 h-5' })}
+        </div>
+        <div class="min-w-0 flex-1">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${t('continueReading')}</p>
+            <p class="font-bold text-sm text-slate-900 truncate mt-0.5">${lastRead.surahName || ''}</p>
+            <p class="text-xs text-slate-500 mt-0.5">${lastRead.ayah}${lastRead.totalAyahs ? ` / ${lastRead.totalAyahs}` : ''}</p>
+        </div>
+        ${ChevronRightIcon({ className: 'w-5 h-5 text-slate-400 shrink-0' })}
     `;
-    container.appendChild(linksHeader);
+    container.appendChild(card);
+};
 
-    const lastReadData = JSON.parse(localStorage.getItem('quran_last_read'));
+// The daily ayah used to be fetched and never shown (its widget did not
+// exist in the layout). Now it is a real card on home.
+const renderDailyVerse = (container) => {
+    const card = document.createElement('a');
+    card.href = '#';
+    card.id = 'daily-ayah-widget';
+    card.dataset.nav = 'quran';
+    card.className = 'block bg-white border border-slate-200 rounded-2xl shadow-sm p-5';
+    const isAr = getCurrentLanguage() === 'ar';
+    card.innerHTML = `
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">${t('verseOfTheDay')}</p>
+        <p id="daily-ayah-text" class="text-base leading-relaxed text-slate-800 ${isAr ? 'font-amiri text-lg' : ''}">...</p>
+        <p id="daily-ayah-ref" class="text-xs text-slate-500 font-medium mt-3"></p>
+    `;
+    container.appendChild(card);
+    return card;
+};
+
+const renderExplore = (container) => {
+    const header = document.createElement('div');
+    header.innerHTML = sectionHeader(t('explore') || 'Explore');
+    container.appendChild(header);
 
     const linkGroups = [
         { title: t('sectionReadListen') || 'Read & Listen', items: [
-            { nav: "quran", subNav: "read", icon: BookOpenIcon({className: 'w-6 h-6'}), title: t('readQuran'), desc: t('readQuranDesc') || 'Read the Holy Quran', meta: '114 Surahs' },
-            { nav: "quran", subNav: "listen", icon: ListenIcon({className: 'w-6 h-6'}), title: t('exploreRecitations'), desc: t('exploreRecitationsDesc'), meta: 'Audio' },
+            { nav: 'quran', subNav: 'read', icon: BookOpenIcon({ className: 'w-5 h-5' }), title: t('readQuran'), desc: t('readQuranDesc') || 'Read the Holy Quran' },
+            { nav: 'quran', subNav: 'listen', icon: ListenIcon({ className: 'w-5 h-5' }), title: t('exploreRecitations'), desc: t('exploreRecitationsDesc') },
         ]},
         { title: t('sectionLearn') || 'Learn', items: [
-            { nav: "seerah", icon: BookOpenIcon({className: 'w-6 h-6'}), title: t('prophetSeerah') || "Prophet's Seerah", desc: t('seerahHeroDesc') || "Explore the life and legacy of the Prophet Muhammad (PBUH)", meta: 'Biography' },
-            { nav: "sahaba", icon: UsersIcon({className: 'w-6 h-6'}), title: t('sahabaStories') || "Sahaba Stories", desc: t('sahabaStoriesDesc') || "Life of the Companions of the Prophet (PBUH)", meta: 'Sahaba' },
-            { nav: "hadith", icon: HadithIcon({className: 'w-6 h-6'}), title: t('discoverHadith'), desc: t('discoverHadithDesc'), meta: '9 Collections' },
-            { nav: "asma", icon: BookOpenIcon({className: 'w-6 h-6'}), title: t('asmaUlHusna'), desc: t('asmaUlHusnaDesc') || 'The 99 Names of Allah', meta: '99 Names' },
-            { nav: "quiz", icon: QuizIcon({className: 'w-6 h-6'}), title: t('islamicQuiz'), desc: t('testYourKnowledge') || 'Test your Islamic knowledge.', meta: 'Learn' },
+            { nav: 'seerah', icon: BookOpenIcon({ className: 'w-5 h-5' }), title: t('prophetSeerah') || "Prophet's Seerah", desc: t('seerahHeroDesc') || 'Explore the life and legacy of the Prophet Muhammad (PBUH)' },
+            { nav: 'sahaba', icon: UsersIcon({ className: 'w-5 h-5' }), title: t('sahabaStories') || 'Sahaba Stories', desc: t('sahabaStoriesDesc') || 'Life of the Companions of the Prophet (PBUH)' },
+            { nav: 'hadith', icon: HadithIcon({ className: 'w-5 h-5' }), title: t('discoverHadith'), desc: t('discoverHadithDesc') },
+            { nav: 'asma', icon: BookOpenIcon({ className: 'w-5 h-5' }), title: t('asmaUlHusna'), desc: t('asmaUlHusnaDesc') || 'The 99 Names of Allah' },
+            { nav: 'quiz', icon: QuizIcon({ className: 'w-5 h-5' }), title: t('islamicQuiz'), desc: t('testYourKnowledge') || 'Test your Islamic knowledge.' },
         ]},
         { title: t('sectionPractice') || 'Practice', items: [
-            { nav: "bookmarks", icon: BookmarkIcon({className: 'w-6 h-6'}), title: t('bookmarks') || 'Bookmarks', desc: t('bookmarksTab') || 'View your saved verses.', meta: 'Saved' },
-            { nav: "hisn", icon: ShieldIcon({className: 'w-6 h-6'}), title: t('readHisn'), desc: t('readHisnDesc'), meta: '132 Chapters' },
-            { nav: "tasbih", icon: BeadsIcon({className: 'w-6 h-6'}), title: t('tasbih'), desc: t('tasbihDesc'), meta: 'Dhikr' },
-            { nav: "qibla", icon: QiblaIcon({className: 'w-6 h-6'}), title: t('qiblaFinder') || 'Qibla Finder', desc: t('qiblaDesc') || 'Find the direction of the Kaaba', meta: 'Compass' },
+            { nav: 'bookmarks', icon: BookmarkIcon({ className: 'w-5 h-5' }), title: t('bookmarks') || 'Bookmarks', desc: t('bookmarksTab') || 'View your saved verses.' },
+            { nav: 'hisn', icon: ShieldIcon({ className: 'w-5 h-5' }), title: t('readHisn'), desc: t('readHisnDesc') },
+            { nav: 'tasbih', icon: BeadsIcon({ className: 'w-5 h-5' }), title: t('tasbih'), desc: t('tasbihDesc') },
+            { nav: 'qibla', icon: QiblaIcon({ className: 'w-5 h-5' }), title: t('qiblaFinder') || 'Qibla Finder', desc: t('qiblaDesc') || 'Find the direction of the Kaaba' },
         ]},
     ];
+
     linkGroups.forEach((group) => {
-        const groupHeader = document.createElement('h4');
-        groupHeader.className = "text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-3";
-        groupHeader.textContent = group.title;
-        container.appendChild(groupHeader);
-        const groupGrid = document.createElement('div');
-        groupGrid.className = "divide-y divide-slate-200/70 dark:divide-slate-800 mb-8";
-        groupGrid.innerHTML = group.items.map((link, i) => `<a href="#" data-nav="${link.nav}" ${link.subNav ? `data-sub-nav="${link.subNav}"` : ''} ${link.surah ? `data-surah="${link.surah}"` : ''} ${link.ayah ? `data-ayah="${link.ayah}"` : ''} class="quick-link-card group py-3 transition-colors flex items-center gap-3">
-            <div class="w-10 h-10 shrink-0 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-theme-500/10 group-hover:text-theme-600 transition-colors">
-                ${link.icon.toString().replace('w-6 h-6', 'w-5 h-5')}
-            </div>
-            <div class="min-w-0 flex-1">
-                <h4 class="font-bold text-sm text-slate-800 mb-0.5 group-hover:text-theme-600 transition-colors truncate">${link.title}</h4>
-                <p class="text-xs text-slate-500 leading-tight font-medium line-clamp-1">${link.desc}</p>
-            </div>
-            <span class="shrink-0 text-[10px] font-bold uppercase tracking-wider text-slate-500">${link.meta}</span>
-        </a>`).join('');
-        container.appendChild(groupGrid);
+        const groupLabel = document.createElement('p');
+        groupLabel.className = 'text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-3 mt-6 first:mt-0';
+        groupLabel.textContent = group.title;
+        container.appendChild(groupLabel);
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+        grid.innerHTML = group.items.map((link) => `
+            <a href="#" data-nav="${link.nav}" ${link.subNav ? `data-sub-nav="${link.subNav}"` : ''} class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 flex items-center gap-3">
+                <div class="w-11 h-11 shrink-0 rounded-xl bg-theme-500/10 flex items-center justify-center text-theme-600">
+                    ${link.icon}
+                </div>
+                <div class="min-w-0">
+                    <h4 class="font-bold text-sm text-slate-800 truncate">${link.title}</h4>
+                    <p class="text-xs text-slate-500 leading-snug line-clamp-2 mt-0.5">${link.desc || ''}</p>
+                </div>
+            </a>
+        `).join('');
+        container.appendChild(grid);
     });
 };
 
-const renderProphetStoriesSection = (container, state) => {
-    const sectionHeader = document.createElement('h3');
-    sectionHeader.className = "font-bold font-display text-lg md:text-xl text-slate-900 dark:text-white mb-4 flex items-center gap-2";
-    sectionHeader.innerHTML = `
-        <span class="w-1.5 h-6 bg-theme-500 rounded-full"></span>
-        ${t('prophetStories') || 'Prophet Stories'}
-    `;
-    container.appendChild(sectionHeader);
+const renderProphetStoriesSection = (container) => {
+    const header = document.createElement('div');
+    header.innerHTML = sectionHeader(t('prophetStories') || 'Prophet Stories');
+    container.appendChild(header);
 
     const storiesContainer = document.createElement('div');
-    storiesContainer.className = "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 mb-8";
-    
+    storiesContainer.className = 'grid grid-cols-3 sm:grid-cols-6 gap-3';
+
     const prophets = [
         { id: 'adam', name: 'Adam', nameAr: 'آدم' },
         { id: 'nuh', name: 'Noah', nameAr: 'نوح' },
@@ -380,150 +318,115 @@ const renderProphetStoriesSection = (container, state) => {
         { id: 'muhammad', name: 'Muhammad', nameAr: 'محمد' }
     ];
 
-    storiesContainer.innerHTML = prophets.map((p, i) => `
-        <a href="#" data-nav="stories" data-prophet-id="${p.id}" class="group py-2 transition-colors text-center flex flex-col items-center gap-2">
-            <div class="w-10 h-10 rounded-full bg-theme-500/10 flex items-center justify-center text-theme-600 group-hover:bg-theme-500 group-hover:text-white transition-colors font-amiri text-lg">
+    storiesContainer.innerHTML = prophets.map((p) => `
+        <a href="#" data-nav="stories" data-prophet-id="${p.id}" class="py-2 text-center flex flex-col items-center gap-2">
+            <div class="w-10 h-10 rounded-full bg-theme-500/10 flex items-center justify-center text-theme-600 font-amiri text-lg">
                 ${p.nameAr}
             </div>
-            <span class="text-[10px] font-bold text-slate-700 dark:text-slate-300 group-hover:text-theme-600 transition-colors">${getCurrentLanguage() === 'ar' ? p.nameAr : p.name}</span>
+            <span class="text-[10px] font-bold text-slate-700">${getCurrentLanguage() === 'ar' ? p.nameAr : p.name}</span>
         </a>
     `).join('');
-    
+
     container.appendChild(storiesContainer);
 };
 
 // --- MAIN COMPONENT ---
 export const renderHomePage = (container, props) => {
     const { setActiveTab, setQuranMode } = props;
-    
-    let clockInterval;
-    
+
+    let countdownInterval;
+
     const state = {
         prayerTimes: null,
-        hijriDate: null,
+        nextPrayer: null,
     };
 
     const init = () => {
         container.innerHTML = '';
         const homeWrapper = document.createElement('div');
-        homeWrapper.className = 'w-full space-y-6';
-        
-        // --- Render static layout ---
-        renderHeroSection(homeWrapper, state);
+        homeWrapper.className = 'w-full max-w-3xl mx-auto space-y-8';
+        if (getCurrentLanguage() === 'ar') homeWrapper.dir = 'rtl';
 
-        const mainGrid = document.createElement('div');
-        mainGrid.className = 'grid grid-cols-1 lg:grid-cols-3 gap-6';
-        
-        const prayerTimesContainer = document.createElement('div');
-        prayerTimesContainer.className = 'lg:col-span-1 order-2 lg:order-1';
-        
-        const quickLinksContainer = document.createElement('div');
-        quickLinksContainer.className = 'lg:col-span-2 space-y-6 order-1 lg:order-2';
+        renderGreeting(homeWrapper);
+        renderNextPrayerCard(homeWrapper, state);
+        renderContinueReading(homeWrapper);
+        const dailyVerseCard = renderDailyVerse(homeWrapper);
 
-        mainGrid.append(prayerTimesContainer, quickLinksContainer);
-        
-        homeWrapper.append(mainGrid);
+        const exploreContainer = document.createElement('div');
+        renderExplore(exploreContainer);
+        homeWrapper.appendChild(exploreContainer);
+
+        const storiesContainer = document.createElement('div');
+        renderProphetStoriesSection(storiesContainer);
+        homeWrapper.appendChild(storiesContainer);
+
         container.appendChild(homeWrapper);
 
-        // --- Asynchronously fetch and render dynamic content ---
+        // --- Asynchronously fetch and fill the dynamic sections ---
         getPrayerTimes().then(times => {
             state.prayerTimes = times;
-            renderPrayerWidget(prayerTimesContainer, state);
-            if (state.renderHeroContent) {
-                state.renderHeroContent();
-                setupLiveClock();
-                setupHijriDate();
-            }
-        });
-        
-        renderQuickLinks(quickLinksContainer);
-        renderProphetStoriesSection(quickLinksContainer, state);
-        
-        getDailyAyah().then(ayah => {
-            if (ayah) {
-                const widget = container.querySelector('#daily-ayah-widget');
-                if (widget) {
-                    widget.dataset.surah = ayah.surahNumber;
-                    widget.dataset.ayah = ayah.numberInSurah;
-                    widget.querySelector('#daily-ayah-ref').textContent = `${ayah.surahName} ${ayah.surahNumber}:${ayah.numberInSurah}`;
-                    widget.querySelector('#daily-ayah-text').textContent = `"${ayah.text}"`;
-                }
+            if (state.fillNextPrayer) state.fillNextPrayer();
+            if (times && state.nextPrayer) {
+                clearInterval(countdownInterval);
+                countdownInterval = setInterval(() => {
+                    const el = container.querySelector('#next-prayer-countdown');
+                    if (el && state.nextPrayer) el.textContent = formatCountdown(state.nextPrayer.date);
+                }, 60000);
             }
         });
 
-        getDailyHadith().then(hadith => {
-            if (hadith) {
-                const widget = container.querySelector('#daily-hadith-widget');
-                if (widget) {
-                    widget.querySelector('#daily-hadith-ref').textContent = `${hadith.collection} ${hadith.number}`;
-                    widget.querySelector('#daily-hadith-text').textContent = `"${hadith.text}"`;
-                }
+        getDailyAyah().then(ayah => {
+            if (ayah && dailyVerseCard) {
+                dailyVerseCard.dataset.surah = String(ayah.surahNumber);
+                dailyVerseCard.dataset.ayah = String(ayah.numberInSurah);
+                dailyVerseCard.querySelector('#daily-ayah-ref').textContent = `${ayah.surahName} ${ayah.surahNumber}:${ayah.numberInSurah}`;
+                dailyVerseCard.querySelector('#daily-ayah-text').textContent = `"${ayah.text}"`;
+            } else if (dailyVerseCard) {
+                dailyVerseCard.remove();
             }
         });
-        
-        setupLiveClock();
-        setupHijriDate();
-        
+
+        getHijriDate().then(dateStr => {
+            const hijriEl = container.querySelector('#hijri-date');
+            if (hijriEl) hijriEl.textContent = dateStr || t('notAvailable');
+        });
+
         container.addEventListener('click', handleNavigation);
     };
 
-    const setupLiveClock = () => {
-        const clockEl = container.querySelector('#live-clock');
-        const gregorianEl = container.querySelector('#gregorian-date');
-
-        if (!clockEl || !gregorianEl) return;
-        const update = () => {
-            const now = new Date();
-            clockEl.textContent = now.toLocaleTimeString(getCurrentLanguage(), { hour: '2-digit', minute: '2-digit' });
-            gregorianEl.textContent = now.toLocaleDateString(getCurrentLanguage(), { weekday: 'long', day: 'numeric', month: 'long' });
-        };
-        clearInterval(clockInterval);
-        update();
-        clockInterval = setInterval(update, 1000);
-    };
-
-    const setupHijriDate = () => {
-        const hijriEl = container.querySelector('#hijri-date');
-        if (!hijriEl) return;
-        getHijriDate().then(dateStr => {
-            if (dateStr) hijriEl.textContent = dateStr;
-            else hijriEl.textContent = t('notAvailable');
-        });
-    };
-    
     const handleNavigation = (e) => {
         const link = e.target.closest('[data-nav]');
         if (link) {
             e.preventDefault();
             const tabId = link.dataset.nav;
             const prophetId = link.dataset.prophetId;
-            
+
             if (tabId === 'stories' && prophetId) {
                 localStorage.setItem('last_prophet_story', prophetId);
             }
-            
+
             const surah = link.dataset.surah;
             const ayah = link.dataset.ayah;
-            
+
             if (tabId === 'quran' && surah && ayah && props.navigateTo) {
                 props.navigateTo({ surahNumber: parseInt(surah), ayahNumber: parseInt(ayah) });
                 return;
             }
-            
+
             const subNav = link.dataset.subNav;
             if (subNav === 'listen') {
                 setQuranMode('listen');
             } else {
-                 setQuranMode('read');
+                setQuranMode('read');
             }
             setActiveTab(tabId);
         }
     };
-    
+
     init();
 
     return () => {
-        clearInterval(clockInterval);
+        clearInterval(countdownInterval);
         container.removeEventListener('click', handleNavigation);
     };
 };
