@@ -40,21 +40,26 @@ export const renderQuranReader = (container, cache, props) => {
         container.appendChild(contentArea);
     }
 
-    const setState = (newState) => {
-        Object.assign(state, newState);
-        
-        // Persist to cache
+    const persistCache = () => {
         cache.readerView = state.view;
         cache.selectedSurah = state.selectedSurah;
         cache.readerPageData = state.pageData;
         cache.activeAyahForNav = state.activeAyah;
         cache.isSettingsModalOpen = state.isSettingsModal;
+    };
 
+    const setState = (newState) => {
+        Object.assign(state, newState);
+        persistCache();
         render();
     };
 
-    const render = () => {
-        // Handle Modals first (z-index managed)
+    // Modals live outside the page content (appended to document.body), so
+    // they can be synced on their own. Opening or closing one must NOT
+    // rebuild the surah list or the reader underneath — that full rebuild
+    // (scroll reset, focus loss, animations replaying) is what made a
+    // simple button click feel like the whole page was resent.
+    const renderModals = () => {
         if (state.isTafsirModal || state.loadingTafsir) renderTafsirModal();
         else document.getElementById('tafsir-panel')?.remove();
 
@@ -63,6 +68,18 @@ export const renderQuranReader = (container, cache, props) => {
 
         if (state.isSettingsModal) renderSettingsModal();
         else document.getElementById('reader-settings-modal')?.remove();
+    };
+
+    // Modal-only state change: update state + cache and sync just the
+    // modals, without rebuilding the list/reader view underneath.
+    const setModalState = (newState) => {
+        Object.assign(state, newState);
+        persistCache();
+        renderModals();
+    };
+
+    const render = () => {
+        renderModals();
 
         if (state.view === 'list') {
             renderListView();
@@ -92,13 +109,55 @@ export const renderQuranReader = (container, cache, props) => {
         }
     };
 
+    // Verse search results markup, shared by the full list render and the
+    // in-place search update below.
+    const verseResultsHTML = () => {
+        if (state.searchingVerses) {
+            return `<div class="flex flex-col items-center justify-center py-20 text-slate-400">
+                <div class="w-8 h-8 border-2 border-theme-500 border-t-transparent rounded-full animate-spin"></div>
+            </div>`;
+        }
+        if (state.verseSearchResults.length > 0) {
+            return state.verseSearchResults.map(res => `
+                <div data-surah="${res.surah.number}" data-ayah="${res.numberInSurah}" class="verse-search-result py-3 cursor-pointer group">
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="px-2 py-1 bg-theme-500/10 text-theme-600 dark:text-theme-400 rounded-lg text-[10px] font-bold uppercase tracking-wider">${res.surah.englishName} ${res.surah.number}:${res.numberInSurah}</span>
+                        <p class="font-amiri text-lg text-right text-slate-800 dark:text-slate-200 group-hover:text-theme-600 transition-colors">${res.text}</p>
+                    </div>
+                    <p class="text-sm text-slate-600 line-clamp-2 italic">${res.translation || ''}</p>
+                </div>
+            `).join('');
+        }
+        return `<div class="flex flex-col items-center justify-center py-20 text-slate-400">
+            ${SearchIcon({className: "w-12 h-12 mb-4 opacity-20"})}
+            <p class="font-medium">${state.verseSearchQuery ? t('noVersesFound') : t('searchVersesPlaceholder')}</p>
+        </div>`;
+    };
+
+    // Update only the verse search results (and the input spinner) in
+    // place, so the search input keeps focus while results land.
+    const renderVerseResults = () => {
+        const resultsEl = contentArea.querySelector('#verse-results');
+        if (resultsEl) {
+            resultsEl.innerHTML = verseResultsHTML();
+            resultsEl.querySelectorAll('.verse-search-result').forEach(c => c.addEventListener('click', () => {
+                fetchPage(parseInt(c.dataset.surah), parseInt(c.dataset.ayah));
+            }));
+        }
+        const spinner = contentArea.querySelector('#verse-search-spinner');
+        if (spinner) spinner.classList.toggle('hidden', !state.searchingVerses);
+    };
+
     const searchVerses = async (query) => {
         if (!query || query.length < 3) {
-            setState({ verseSearchResults: [], searchingVerses: false });
+            state.verseSearchResults = [];
+            state.searchingVerses = false;
+            renderVerseResults();
             return;
         }
         
-        setState({ searchingVerses: true });
+        state.searchingVerses = true;
+        renderVerseResults();
         const lang = getCurrentLanguage();
         const editionMap = {
             'en': 'en.sahih',
@@ -124,13 +183,19 @@ export const renderQuranReader = (container, cache, props) => {
                     };
                 }));
                 
-                setState({ verseSearchResults: resultsWithArabic, searchingVerses: false });
+                state.verseSearchResults = resultsWithArabic;
+                state.searchingVerses = false;
+                renderVerseResults();
             } else {
-                setState({ verseSearchResults: [], searchingVerses: false });
+                state.verseSearchResults = [];
+                state.searchingVerses = false;
+                renderVerseResults();
             }
         } catch (e) {
             console.error(e);
-            setState({ verseSearchResults: [], searchingVerses: false });
+            state.verseSearchResults = [];
+            state.searchingVerses = false;
+            renderVerseResults();
         }
     };
 
@@ -411,7 +476,7 @@ export const renderQuranReader = (container, cache, props) => {
         let continueReadingHtml = '';
 
         if (state.loading && state.surahs.length === 0) {
-            contentArea.innerHTML = `<div class="max-w-7xl mx-auto px-4 py-8">${renderSkeletonGrid(12).outerHTML}</div>`;
+            contentArea.innerHTML = `<div class="max-w-3xl mx-auto px-4 py-8">${renderSkeletonGrid(12).outerHTML}</div>`;
             return;
         }
 
@@ -430,7 +495,7 @@ export const renderQuranReader = (container, cache, props) => {
         const searchPlaceholder = state.listTab === 'verses' ? t('searchVersesPlaceholder') : t('searchSurahPlaceholder');
 
         contentArea.innerHTML = `
-            <div class="max-w-7xl mx-auto px-4 py-6 md:py-10">
+            <div class="max-w-3xl mx-auto px-4 py-6 md:py-10">
                 ${continueReadingHtml}
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
                     <div class="flex items-center gap-4">
@@ -444,11 +509,9 @@ export const renderQuranReader = (container, cache, props) => {
                             ${SearchIcon({className: "w-5 h-5"})}
                         </div>
                         <input id="surah-search" type="text" value="${state.listTab === 'verses' ? state.verseSearchQuery : state.searchQuery}" placeholder="${searchPlaceholder}" class="w-full pl-12 pr-5 py-3.5 bg-white rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-theme-500/20 focus:border-theme-500 transition-colors dark:text-white shadow-sm placeholder:text-slate-500 font-medium">
-                        ${state.searchingVerses ? `
-                            <div class="absolute right-4 top-1/2 -translate-y-1/2">
-                                <div class="w-5 h-5 border-2 border-theme-500 border-t-transparent rounded-full animate-spin"></div>
-                            </div>
-                        ` : ''}
+                        <div id="verse-search-spinner" class="absolute right-4 top-1/2 -translate-y-1/2 ${state.searchingVerses ? '' : 'hidden'}">
+                            <div class="w-5 h-5 border-2 border-theme-500 border-t-transparent rounded-full animate-spin"></div>
+                        </div>
                     </div>
                 </div>
 
@@ -495,7 +558,7 @@ export const renderQuranReader = (container, cache, props) => {
                                 </div>
                             </div>`;
                         }).join('') : `
-                            <div class="col-span-full space-y-4">
+                            <div id="verse-results" class="col-span-full space-y-4">
                                 ${state.verseSearchResults.length > 0 ? state.verseSearchResults.map(res => `
                                     <div data-surah="${res.surah.number}" data-ayah="${res.numberInSurah}" class="verse-search-result py-3 cursor-pointer group">
                                         <div class="flex justify-between items-start mb-2">
@@ -637,8 +700,8 @@ export const renderQuranReader = (container, cache, props) => {
                 </div>
             </div>
             
-            <div class="pt-14 pb-10 md:pt-16 md:pb-12 w-full mx-auto px-1 ${fontSizeClass} ${fontClass}" id="reader-scroll-container">
-                <div class="rounded-none p-0 relative overflow-hidden">
+            <div class="pt-14 pb-16 md:pt-16 md:pb-20 w-full ${fontSizeClass} ${fontClass}" id="reader-scroll-container">
+                <div class="max-w-3xl mx-auto px-4 md:px-6 relative overflow-hidden">
                                         
                     <div class="text-center mb-1 relative z-10">
                         <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
@@ -661,6 +724,18 @@ export const renderQuranReader = (container, cache, props) => {
 
                     <div class="quran-arabic-text select-none text-slate-800 dark:text-slate-100 relative z-10" id="ayah-container">
                         ${state.processing ? '<div class="processing-spinner-wrap flex justify-center py-20">' + createSpinner(t('loading')).innerHTML + '</div>' : ''}
+                    </div>
+
+                    <div class="mt-10 md:mt-14 pt-8 text-center relative z-10">
+                        <div class="flex items-center justify-center gap-3 mb-5">
+                            <div class="h-px w-10 bg-slate-300 dark:bg-slate-700"></div>
+                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-[0.25em]">${s.name}</span>
+                            <div class="h-px w-10 bg-slate-300 dark:bg-slate-700"></div>
+                        </div>
+                        <div class="flex items-center justify-center gap-3 pb-2">
+                            <button id="reader-footer-prev" class="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 hover:text-theme-600 hover:border-theme-500/40 transition-colors shadow-sm ${s.number === 1 ? 'opacity-40 cursor-not-allowed' : ''}" ${s.number === 1 ? 'disabled' : ''}>${t('prevSurah')}</button>
+                            <button id="reader-footer-next" class="px-4 py-2.5 bg-theme-600 text-white rounded-xl text-sm font-bold hover:bg-theme-700 transition-colors shadow-sm ${s.number === 114 ? 'opacity-40 cursor-not-allowed' : ''}" ${s.number === 114 ? 'disabled' : ''}>${t('nextSurah')}</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -728,14 +803,18 @@ export const renderQuranReader = (container, cache, props) => {
                 } else {
                     item.classList.add('bg-theme-50', 'dark:bg-theme-900/20', 'border-theme-500/30');
                 }
-                setState({ activeAyah: ayahNum, isTafsirModal: true });
+                setModalState({ activeAyah: ayahNum, isTafsirModal: true });
+                const jumpTrigger = contentArea.querySelector('#jump-trigger');
+                if (jumpTrigger) jumpTrigger.innerHTML = `${t('surah')} ${s.number} • ${t('ayah')} ${ayahNum}`;
                 fetchTafsir(s.number, ayahNum);
             }
         };
-        contentArea.querySelector('#jump-trigger').onclick = () => setState({ isJumpModal: true });
-        contentArea.querySelector('#settings-trigger').onclick = () => setState({ isSettingsModal: true });
+        contentArea.querySelector('#jump-trigger').onclick = () => setModalState({ isJumpModal: true });
+        contentArea.querySelector('#settings-trigger').onclick = () => setModalState({ isSettingsModal: true });
         contentArea.querySelector('#reader-prev-surah').onclick = () => fetchPage(s.number - 1);
         contentArea.querySelector('#reader-next-surah').onclick = () => fetchPage(s.number + 1);
+        contentArea.querySelector('#reader-footer-prev').onclick = () => fetchPage(s.number - 1);
+        contentArea.querySelector('#reader-footer-next').onclick = () => fetchPage(s.number + 1);
 
         // Add scroll listener to update active ayah and progress
         const scrollHandler = () => {
@@ -785,7 +864,7 @@ export const renderQuranReader = (container, cache, props) => {
         const lang = getCurrentLanguage();
         const cacheKey = `${surah}:${ayah}:${lang}`;
         const cached = TAFSIR_CACHE.get(cacheKey);
-        setState({ isTafsirModal: true, loadingTafsir: !cached, activeTafsirAyah: { surah, ayah }, tafsirData: cached || null });
+        setModalState({ isTafsirModal: true, loadingTafsir: !cached, activeTafsirAyah: { surah, ayah }, tafsirData: cached || null });
         if (cached) return;
         try {
             const tafsirEditions = {
@@ -798,8 +877,8 @@ export const renderQuranReader = (container, cache, props) => {
             const res = await fetchWithRetry(`https://api.alquran.cloud/v1/ayah/${surah}:${ayah}/${edition}`);
             const data = await res.json();
             TAFSIR_CACHE.set(cacheKey, data.data);
-            if (state.activeTafsirAyah?.ayah == ayah) setState({ tafsirData: data.data, loadingTafsir: false });
-        } catch (e) { setState({ loadingTafsir: false, tafsirData: { text: t('tafsirNotFound') } }); }
+            if (state.activeTafsirAyah?.ayah == ayah) setModalState({ tafsirData: data.data, loadingTafsir: false });
+        } catch (e) { setModalState({ loadingTafsir: false, tafsirData: { text: t('tafsirNotFound') } }); }
     };
 
     const renderTafsirModal = () => {
@@ -855,7 +934,7 @@ export const renderQuranReader = (container, cache, props) => {
                 </div>
             </div>`;
         
-        modal.querySelector('#close-tafsir').onclick = () => setState({ isTafsirModal: false, loadingTafsir: false });
+        modal.querySelector('#close-tafsir').onclick = () => setModalState({ isTafsirModal: false, loadingTafsir: false });
         modal.querySelector('#tafsir-bookmark-btn')?.addEventListener('click', () => {
             const surahNum = state.pageData.number;
             const ayahNum = state.activeTafsirAyah.ayah;
@@ -873,7 +952,7 @@ export const renderQuranReader = (container, cache, props) => {
             });
             renderTafsirModal(); // Re-render to update icon
         });
-        modal.querySelector('#tafsir-backdrop').onclick = () => setState({ isTafsirModal: false, loadingTafsir: false });
+        modal.querySelector('#tafsir-backdrop').onclick = () => setModalState({ isTafsirModal: false, loadingTafsir: false });
         modal.querySelector('#tafsir-ai-btn')?.addEventListener('click', () => {
             const currentAyah = state.pageData?.ayahs.find(a => a.numberInSurah == state.activeTafsirAyah.ayah);
             window.dispatchEvent(new CustomEvent('ask-ai-tafsir', { 
@@ -883,7 +962,7 @@ export const renderQuranReader = (container, cache, props) => {
                     text: currentAyah?.text || ''
                 } 
             }));
-            setState({ isTafsirModal: false });
+            setModalState({ isTafsirModal: false });
         });
     };
 
@@ -1001,8 +1080,7 @@ export const renderQuranReader = (container, cache, props) => {
 
         modal.querySelectorAll('.jump-tab-btn').forEach(btn => {
             btn.onclick = () => {
-                setState({ jumpTab: btn.dataset.tab });
-                renderJumpToModal();
+                setModalState({ jumpTab: btn.dataset.tab });
             };
         });
 
@@ -1020,7 +1098,7 @@ export const renderQuranReader = (container, cache, props) => {
             updateMax();
         }
 
-        modal.querySelector('#close-jump-modal').onclick = () => setState({ isJumpModal: false });
+        modal.querySelector('#close-jump-modal').onclick = () => setModalState({ isJumpModal: false });
         modal.querySelector('#jump-confirm-btn').onclick = () => {
             let s, a;
             if (state.jumpTab === 'surah') {
@@ -1037,7 +1115,7 @@ export const renderQuranReader = (container, cache, props) => {
                 s = mapping.surah;
                 a = mapping.ayah;
             }
-            setState({ isJumpModal: false });
+            setModalState({ isJumpModal: false });
             fetchPage(s, a);
         };
     };
@@ -1126,9 +1204,9 @@ export const renderQuranReader = (container, cache, props) => {
                 </div>
             </div>`;
 
-        modal.querySelector('#close-reader-settings').onclick = () => setState({ isSettingsModal: false });
-        modal.querySelector('#done-reader-settings').onclick = () => setState({ isSettingsModal: false });
-        modal.querySelector('#reader-settings-backdrop').onclick = () => setState({ isSettingsModal: false });
+        modal.querySelector('#close-reader-settings').onclick = () => setModalState({ isSettingsModal: false });
+        modal.querySelector('#done-reader-settings').onclick = () => setModalState({ isSettingsModal: false });
+        modal.querySelector('#reader-settings-backdrop').onclick = () => setModalState({ isSettingsModal: false });
         
         const updateActiveClasses = (container, selector, activeValue, dataAttr) => {
             container.querySelectorAll(selector).forEach(btn => {

@@ -139,14 +139,35 @@ export const renderSettingsPage = (container, props) => {
         <div class="divide-y divide-slate-200 border border-slate-200 rounded-2xl bg-white overflow-hidden">
             <button data-mode="translation" class="mode-btn w-full flex items-center justify-between px-4 py-3 text-sm font-bold transition-colors ${readerDisplayMode === 'translation' ? 'text-theme-600' : 'text-slate-700 hover:bg-slate-50'}">
                 <span>${t('translationOnly')}</span>
-                ${readerDisplayMode === 'translation' ? '<span>✓</span>' : ''}
+                ${readerDisplayMode === 'translation' ? '<span class="mode-check">✓</span>' : ''}
             </button>
             <button data-mode="both" class="mode-btn w-full flex items-center justify-between px-4 py-3 text-sm font-bold transition-colors ${readerDisplayMode === 'both' ? 'text-theme-600' : 'text-slate-700 hover:bg-slate-50'}">
                 <span>${t('showBoth')}</span>
-                ${readerDisplayMode === 'both' ? '<span>✓</span>' : ''}
+                ${readerDisplayMode === 'both' ? '<span class="mode-check">✓</span>' : ''}
             </button>
         </div>
     `;
+
+    // The settings page no longer rebuilds when a toggle changes (App.js
+    // skips re-rendering it), so the mode buttons update themselves in
+    // place instead of relying on a full rebuild for feedback.
+    const updateModeButtons = (mode) => {
+        container.querySelectorAll('.mode-btn').forEach(btn => {
+            const on = btn.dataset.mode === mode;
+            btn.classList.toggle('text-theme-600', on);
+            btn.classList.toggle('text-slate-700', !on);
+            btn.classList.toggle('hover:bg-slate-50', !on);
+            let check = btn.querySelector('.mode-check');
+            if (on && !check) {
+                check = document.createElement('span');
+                check.className = 'mode-check';
+                check.textContent = '✓';
+                btn.appendChild(check);
+            } else if (!on && check) {
+                check.remove();
+            }
+        });
+    };
 
     
     
@@ -172,7 +193,7 @@ export const renderSettingsPage = (container, props) => {
 
         container.querySelectorAll('.lang-btn').forEach(btn => btn.addEventListener('click', () => setLanguage(btn.dataset.lang)));
         
-        container.querySelectorAll('.mode-btn').forEach(btn => btn.addEventListener('click', () => setReaderDisplayMode(btn.dataset.mode)));
+        container.querySelectorAll('.mode-btn').forEach(btn => btn.addEventListener('click', () => { setReaderDisplayMode(btn.dataset.mode); updateModeButtons(btn.dataset.mode); }));
 
         container.querySelector('#reset-settings-btn')?.addEventListener('click', () => {
             if (confirm(t('confirmResetSettings') || 'Are you sure you want to reset all settings to default?')) {

@@ -938,6 +938,8 @@ const loadTranslations = () => {
       clearChat: "Hapus Obrolan",
       confirmClearChat: "Apakah Anda yakin ingin menghapus riwayat obrolan?",
       aiOffTopicRefusal: "Maaf, saya diprogram hanya untuk menjawab pertanyaan yang berkaitan dengan Islam dan Al-Qur'an. Silakan ajukan pertanyaan yang berkaitan dengan topik Islami.",
+      prevSurah: "Surah Sebelumnya",
+      nextSurah: "Surah Berikutnya",
     },
     tr: {
       appName: "Kur'an-ı Kerim",
@@ -1007,6 +1009,8 @@ const loadTranslations = () => {
       clearChat: "Sohbeti Temizle",
       confirmClearChat: "Sohbet geçmişini temizlemek istediğinizden emin misiniz?",
       aiOffTopicRefusal: "Üzgünüm, ancak sadece İslam ve Kur'an-ı Kerim ile ilgili soruları yanıtlamak üzere programlandım. Lütfen İslami konularla ilgili bir soru sorun.",
+      prevSurah: "Önceki Sure",
+      nextSurah: "Sonraki Sure",
     },
   };
 };

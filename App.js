@@ -222,21 +222,23 @@ const App = (rootElement) => {
     const renderContent = () => {
         const langChanged = lastRenderedLanguage !== state.language;
         
-        // Optimization: Don't clear and re-render if the tab hasn't changed
-        // We only skip if:
-        // 1. Tab is the same
-        // 2. Language hasn't changed
-        // 3. We are NOT in reader mode (reader mode handles its own updates usually)
-        //    OR we ARE in reader mode but it's already rendered
+        // Optimization: Don't clear and re-render if the tab hasn't changed.
+        // We only skip if the tab is the same, the language hasn't changed,
+        // and content is already mounted. For Quran, skip only when the
+        // mounted view (reader topbar present = reader) already matches
+        // the requested mode, so list<->reader switches still re-render.
+        // Settings follows the same rule: its toggles update themselves
+        // in place, so a toggle must not rebuild (and fade) the whole page.
         if (lastRenderedTab === state.activeTab && !langChanged && mainContent.children.length > 0) {
             // Special case for Quran: if we are in reader mode, we want to stay there
             // The only reason to re-render is if we are switching BETWEEN list and reader
             // or if the reader config changed significantly (handled by navigateTo)
             if (state.activeTab === 'quran') {
-                // If we are already in the correct mode (reader vs list), skip
-                const isCurrentlyReader = !!mainContent.querySelector('#reader-view');
+                // If we are already in the correct mode (reader vs list), skip.
+                // The reader topbar only exists in reader view.
+                const isCurrentlyReader = !!mainContent.querySelector('#reader-topbar');
                 if (isCurrentlyReader === state.isReaderMode) return;
-            } else if (state.activeTab !== 'settings') {
+            } else {
                 return;
             }
         }
