@@ -1,6 +1,6 @@
 import { 
     CloseIcon, SunIcon, MoonIcon, SystemThemeIcon, FacebookIcon, InstagramIcon, TelegramIcon, XIcon, GithubIcon, EmailIcon, UserIcon,
-    CheckIcon, GridViewIcon, ListViewIcon, ArrowLeftIcon, ArrowRightIcon, BookOpenIcon
+    CheckIcon, ListViewIcon, ArrowLeftIcon, ArrowRightIcon, BookOpenIcon
 } from './Icons.js';
 import { t, getCurrentLanguage } from '../i18n.js';
 
@@ -17,7 +17,7 @@ export const renderSettingsPage = (container, props) => {
     const { 
         theme, setTheme, themeColor, setThemeColor, baseTheme, setBaseTheme, language, setLanguage,
         readerDisplayMode, setReaderDisplayMode,
-        animationsEnabled, setAnimationsEnabled, onBack 
+        onBack 
     } = props;
 
     const render = () => {
@@ -48,7 +48,6 @@ export const renderSettingsPage = (container, props) => {
                                     <h2 class="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-6 px-2">${t('sections') || 'Sections'}</h2>
                                     <nav class="space-y-1.5">
                                         ${renderNavButton('language', t('languageAndText'), BookOpenIcon({className: "w-4 h-4"}), true)}
-                                        ${renderNavButton('interface', t('uiSettings'), GridViewIcon({className: "w-4 h-4"}))}
                                     </nav>
                                     <div class="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800">
                                         <button id="reset-settings-btn" class="w-full flex items-center justify-center gap-2 p-2.5 rounded-lg text-slate-500 font-bold text-[11px] uppercase tracking-wider hover:bg-slate-100 transition-colors border border-slate-200">
@@ -73,19 +72,6 @@ export const renderSettingsPage = (container, props) => {
                                 <div class="divide-y divide-slate-200 dark:divide-slate-800">
                                     ${renderSettingItem(t('language'), t('appLanguageSubtitle') || 'Select your preferred app language', renderLanguageSelector())}
                                     ${language !== 'ar' ? renderSettingItem(t('readerSettings'), t('readerSettingsSubtitle') || 'Configure how the Quran is displayed', renderReaderSettingsSelector()) : ''}
-                                </div>
-                            </section>
-
-                            <!-- Interface Section -->
-                            <section id="section-interface" class="scroll-mt-24 space-y-4">
-                                <div class="flex items-center gap-3 px-2">
-                                    <div class="w-8 h-8 rounded-xl bg-theme-500/10 flex items-center justify-center text-theme-600 dark:text-theme-400 shadow-sm border border-theme-500/10">
-                                        ${GridViewIcon({className: "w-4 h-4"})}
-                                    </div>
-                                    <h2 class="text-lg font-bold text-slate-900 dark:text-white tracking-tight">${t('uiSettings')}</h2>
-                                </div>
-                                <div class="divide-y divide-slate-200 dark:divide-slate-800">
-                                    ${renderSettingItem(t('interfaceAnimations'), t('interfaceAnimationsSubtitle'), renderAnimationsToggle())}
                                 </div>
                             </section>
 
@@ -138,13 +124,6 @@ export const renderSettingsPage = (container, props) => {
 
     
 
-    const renderAnimationsToggle = () => `
-        <button id="animations-toggle" class="w-14 h-8 rounded-full transition-colors relative ${animationsEnabled ? 'bg-theme-600 shadow-sm' : 'bg-slate-300'}">
-            <div class="absolute top-1 start-1 w-6 h-6 rounded-full bg-white transition-transform ${animationsEnabled ? 'ltr:translate-x-6 rtl:-translate-x-6' : ''} shadow-sm"></div>
-        </button>
-    `;
-
-    
     const renderLanguageSelector = () => `
         <div class="divide-y divide-slate-200 border border-slate-200 rounded-2xl bg-white overflow-hidden">
             ${['ar', 'en', 'id', 'tr'].map(l => `
@@ -191,8 +170,6 @@ export const renderSettingsPage = (container, props) => {
             });
         });
 
-        container.querySelector('#animations-toggle')?.addEventListener('click', () => setAnimationsEnabled(!animationsEnabled));
-        
         container.querySelectorAll('.lang-btn').forEach(btn => btn.addEventListener('click', () => setLanguage(btn.dataset.lang)));
         
         container.querySelectorAll('.mode-btn').forEach(btn => btn.addEventListener('click', () => setReaderDisplayMode(btn.dataset.mode)));

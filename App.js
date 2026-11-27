@@ -41,7 +41,6 @@ const App = (rootElement) => {
         language: localStorage.getItem('language') || 'en',
         fontSize: localStorage.getItem('fontSize') || 'small',
         arabicFont: localStorage.getItem('arabicFont') || 'noto_naskh_arabic',
-        animationsEnabled: localStorage.getItem('animationsEnabled') === 'true',
         readerDisplayMode: localStorage.getItem('readerDisplayMode') || 'both', // 'both', 'translation'
         bookmarks: (() => {
             const defaults = { quran: [], hadith: [], seerah: [], sahaba: [], stories: [] };
@@ -78,7 +77,6 @@ const App = (rootElement) => {
         const root = document.documentElement;
         // One fixed theme: light mode, royal blue accent. No theme switching.
         root.className = `light theme-classic ${state.arabicFont}`;
-        if (!state.animationsEnabled) root.classList.add('animations-disabled');
 
         const colors = THEME_COLORS.blue;
         Object.entries(colors).forEach(([shade, hex]) => {
@@ -269,7 +267,6 @@ const App = (rootElement) => {
             setArabicFont: (f) => { state.arabicFont = f; applyStyles(); localStorage.setItem('arabicFont', f); render(); },
             setFontSize: (s) => { state.fontSize = s; applyStyles(); localStorage.setItem('fontSize', s); render(); },
             setReaderDisplayMode: (m) => { state.readerDisplayMode = m; localStorage.setItem('readerDisplayMode', m); render(); },
-            setAnimationsEnabled: (e) => { state.animationsEnabled = e; applyStyles(); localStorage.setItem('animationsEnabled', e); render(); },
             navigateTo: ({ surahNumber, ayahNumber }) => {
                 state.activeTab = 'quran';
                 state.quranMode = 'read';
