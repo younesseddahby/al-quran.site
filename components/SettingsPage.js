@@ -77,7 +77,7 @@ export const renderSettingsPage = (container, props) => {
 
                             <!-- Footer -->
                             <div class="pt-4 pb-2 text-center space-y-3">
-                                <p class="text-sm font-medium text-slate-500">Made with love for the global Muslim community.</p>
+                                <p class="text-sm font-medium text-slate-500">Made with ❤️ for the global Muslim community.</p>
                                 <div class="flex items-center justify-center gap-5">
                                     <a href="https://github.com/younesseddahby" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-theme-600 transition-colors">
                                         ${GithubIcon({className: "w-4 h-4"})} GitHub
