@@ -96,6 +96,9 @@ export const renderSettingsPage = (container, props) => {
                                     <a href="https://github.com/younesseddahby" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-theme-600 transition-colors">
                                         ${GithubIcon({className: "w-4 h-4"})} GitHub
                                     </a>
+                                    <a href="https://github.com/younesseddahby/al-quran.site" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-theme-600 transition-colors">
+                                        ${GithubIcon({className: "w-4 h-4"})} Source code
+                                    </a>
                                     <a href="mailto:youness@eddahby.dev" class="flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-theme-600 transition-colors">
                                         ${EmailIcon({className: "w-4 h-4"})} youness@eddahby.dev
                                     </a>
