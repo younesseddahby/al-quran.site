@@ -31,7 +31,7 @@ export const renderSettingsPage = (container, props) => {
         readerDisplayMode, setReaderDisplayMode,
         fontSize, setFontSize,
         arabicFont, setArabicFont,
-        onBack,
+        onBack, onOpenCredits,
     } = props;
     const isRtl = getCurrentLanguage() === 'ar';
     const BackIcon = isRtl ? ArrowRightIcon : ArrowLeftIcon;
@@ -116,16 +116,13 @@ export const renderSettingsPage = (container, props) => {
 
             <footer class="pt-8 text-center space-y-3">
                 <p class="text-sm font-medium text-slate-600">${t('madeForCommunity')}</p>
-                <div class="text-[12px] leading-relaxed text-slate-500 space-y-1">
-                    <p><bdi dir="ltr">${linkifySource('Translations & tafsir: Source: QuranEnc.com · Hadith: Source: HadeethEnc.com · Library: Source: IslamHouse.com')}</bdi></p>
-                    <p><bdi dir="ltr">${linkifySource('Word-by-word & verse search: Source: quran.com (Quran data provided by Quran Foundation) · Recitation: Source: MP3Quran.net · Ayah audio: Source: EveryAyah.com')}</bdi></p>
-                    <p><bdi dir="ltr">${linkifySource('Prayer times: Source: Aladhan.com · Arabic text: Source: AlQuran.cloud')}</bdi></p>
-                    <p>Found an error in QuranEnc, HadeethEnc or IslamHouse content? Please report it to <a href="mailto:admin@islamhouse.com" class="source-link">admin@islamhouse.com</a></p>
-                </div>
                 <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
                     <a href="https://github.com/younesseddahby" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-theme-700">
                         ${GithubIcon({ className: 'w-4 h-4' })} GitHub
                     </a>
+                    <button type="button" id="open-credits-btn" class="flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-theme-700">
+                        <span class="diamond-dot" aria-hidden="true"></span> ${t('credits')}
+                    </button>
                     <a href="mailto:youness@eddahby.dev" class="flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-theme-700 break-all">
                         ${EmailIcon({ className: 'w-4 h-4 shrink-0' })} youness@eddahby.dev
                     </a>
@@ -147,6 +144,7 @@ export const renderSettingsPage = (container, props) => {
     };
 
     container.querySelector('#main-back-btn')?.addEventListener('click', onBack);
+    container.querySelector('#open-credits-btn')?.addEventListener('click', onOpenCredits);
     container.querySelectorAll('.lang-btn').forEach(btn => btn.addEventListener('click', () => setLanguage(btn.dataset.lang)));
     wireSegmented('mode', (v) => setReaderDisplayMode(v));
     wireSegmented('size', (v) => setFontSize(v));

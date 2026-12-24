@@ -1,5 +1,6 @@
 import { renderQuranHub } from './components/QuranHub.js';
 import { renderSettingsPage, resetSettingsPageState } from './components/SettingsPage.js';
+import { renderCreditsPage } from './components/CreditsPage.js';
 import { renderHomePage } from './components/HomePage.js';
 // Heavy tabs are code-split: loaded on first visit, not with the reader.
 const lazyTab = (load, name, labelKey) => async (container, props) => {
@@ -119,7 +120,7 @@ const App = (rootElement) => {
     let lastNavLanguage = null;
 
     const renderHeader = () => {
-        const isHidden = state.activeTab === 'settings' || (state.activeTab === 'quran' && state.isReaderMode);
+        const isHidden = state.activeTab === 'settings' || state.activeTab === 'credits' || (state.activeTab === 'quran' && state.isReaderMode);
         header.className = isHidden ? 'hidden' : 'bg-white sticky top-0 z-40 border-b border-[#e4e7ec]';
         if (isHidden) return;
 
@@ -189,7 +190,7 @@ const App = (rootElement) => {
     };
 
     const renderMobileNav = () => {
-        const isHidden = (state.isReaderMode && state.activeTab === 'quran') || state.activeTab === 'settings';
+        const isHidden = (state.isReaderMode && state.activeTab === 'quran') || state.activeTab === 'settings' || state.activeTab === 'credits';
         mobileNav.className = isHidden ? 'hidden' : 'lg:hidden fixed bottom-0 left-0 right-0 bg-white z-50 border-t border-[#e4e7ec] pb-safe';
         mobileNavPlaceholder.className = isHidden ? 'hidden' : 'lg:hidden h-16';
         if (isHidden) return;
@@ -326,7 +327,8 @@ const App = (rootElement) => {
                     renderMobileNav(mobileNav, { ...props, activeTab: state.activeTab });
                 }
             },
-            onBack: () => { state.activeTab = 'home'; state.isReaderMode = false; render(); }
+            onBack: () => { state.activeTab = 'home'; state.isReaderMode = false; render(); },
+            onOpenCredits: () => { state.activeTab = 'credits'; render(); }
         };
 
         switch (state.activeTab) {
@@ -345,6 +347,7 @@ const App = (rootElement) => {
             case 'qibla': renderQiblaFinder(mainContent, props).then(c => { currentContentCleanup = c; }); break;
             case 'adhan': renderAdhanTimes(mainContent, props).then(c => { currentContentCleanup = c; }); break;
             case 'settings': renderSettingsPage(mainContent, props); break;
+            case 'credits': renderCreditsPage(mainContent, { ...props, onBack: () => { state.activeTab = 'settings'; render(); } }); break;
         }
         lastRenderedTab = state.activeTab;
     };
@@ -516,6 +519,10 @@ const App = (rootElement) => {
             settings: {
                 title: 'Settings | Customize Your Islamic App Experience',
                 description: 'Personalize your app with languages and display options. Configure prayer times and interface preferences to suit your needs.'
+            },
+            credits: {
+                title: 'Credits & Sources | Al Quran Web',
+                description: 'Content credits and sources for Al Quran Web: QuranEnc, HadeethEnc, IslamHouse, Quran Foundation, MP3Quran, EveryAyah, Aladhan and AlQuran Cloud.'
             }
         };
 
@@ -625,7 +632,7 @@ const App = (rootElement) => {
                 state.activeTab = 'quran';
             }
         } else {
-            const validTabs = getTabs().map(t => t.id).concat(['settings', 'bookmarks', 'quiz', 'stories', 'sahaba', 'asma', 'qibla', 'library', 'hisn', 'seerah']);
+            const validTabs = getTabs().map(t => t.id).concat(['settings', 'credits', 'bookmarks', 'quiz', 'stories', 'sahaba', 'asma', 'qibla', 'library', 'hisn', 'seerah']);
             if (validTabs.includes(parts[0])) {
                 state.activeTab = parts[0];
             }
