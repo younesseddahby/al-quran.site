@@ -42,9 +42,9 @@ const getHijriDate = async () => {
 
 const getPrayerTimes = async () => {
     const location = parseStored('prayerLocation');
-    if (!location) return null;
+    if (!location || (!location.city && !location.lat)) return null;
 
-    const CACHE_KEY = `prayer_times_v2_${location.city}`;
+    const CACHE_KEY = `prayer_times_v3_${location.lat && location.lon ? `${location.lat},${location.lon}` : location.city}`;
     const cachedData = localStorage.getItem(CACHE_KEY);
     const today = new Date().toISOString().split('T')[0];
 
@@ -54,8 +54,14 @@ const getPrayerTimes = async () => {
     }
 
     try {
-        const method = /morocco|maroc|المغرب/i.test(location.country || '') || location.country_code === 'ma' ? 21 : 2;
-        const response = await fetchWithRetry(`https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(location.city)}&country=${encodeURIComponent(location.country || '')}&method=${method}`);
+        // Same state/logic as the Prayer page: saved coords win over a
+        // placeholder city name ("Current Location"), Morocco method 21.
+        const method = /morocco|maroc|المغرب/i.test(location.country || '') || location.country_code === 'ma'
+            || (location.lat >= 27.6 && location.lat <= 35.9 && location.lon >= -17.1 && location.lon <= -1.0) ? 21 : 2;
+        const url = location.lat && location.lon
+            ? `https://api.aladhan.com/v1/timings?latitude=${location.lat}&longitude=${location.lon}&method=${method}`
+            : `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(location.city)}&country=${encodeURIComponent(location.country || '')}&method=${method}`;
+        const response = await fetchWithRetry(url);
         const data = await response.json();
         if (data.code === 200) {
             localStorage.setItem(CACHE_KEY, JSON.stringify({ date: today, times: data.data }));
@@ -309,7 +315,8 @@ const renderContinueReading = (container) => {
 const renderDailyVerse = (container) => {
     const card = document.createElement('div');
     card.id = 'daily-ayah-widget';
-    card.className = 'arch-card block w-full max-w-xl mx-auto bg-white border border-[#e4e7ec] px-5 pb-6 pt-10 md:px-8 md:pt-12 text-center';
+    card.className = 'arch-card flex flex-col items-center justify-center w-full mx-auto bg-white border border-[#e4e7ec] px-5 pb-6 pt-8 md:px-8 md:pt-10 text-center';
+    card.style.maxWidth = '620px'; card.style.height = '100%';
     card.innerHTML = `
         <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-theme-700 mb-3">${t('verseOfTheDay')}</p>
         <p id="daily-ayah-arabic" dir="rtl" class="font-amiri text-2xl md:text-3xl leading-[2] text-center text-[#101828]"></p>
@@ -325,7 +332,8 @@ const renderDailyVerse = (container) => {
 const renderDailyHadith = (container) => {
     const card = document.createElement('div');
     card.id = 'daily-hadith-widget';
-    card.className = 'arch-card block w-full max-w-xl mx-auto bg-white border border-[#e4e7ec] px-5 pb-6 pt-10 md:px-8 md:pt-12 text-center';
+    card.className = 'arch-card flex flex-col items-center justify-center w-full mx-auto bg-white border border-[#e4e7ec] px-5 pb-6 pt-8 md:px-8 md:pt-10 text-center';
+    card.style.maxWidth = '620px'; card.style.height = '100%';
     card.innerHTML = `
         <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-theme-700 mb-3">${t('hadithOfTheDay')}</p>
         <p id="daily-hadith-text" class="text-base leading-relaxed text-[#101828]">...</p>
@@ -358,8 +366,8 @@ const renderExplore = (container) => {
         { title: t('sectionPractice') || 'Practice', items: [
             { nav: 'bookmarks', icon: BookmarkIcon({ className: 'w-5 h-5' }), title: t('bookmarks') || 'Bookmarks', desc: t('bookmarksTab') || 'View your saved verses.' },
             { nav: 'hisn', icon: ShieldIcon({ className: 'w-5 h-5' }), title: t('readHisn'), desc: t('readHisnDesc') },
-            { nav: 'tasbih', icon: BeadsIcon({ className: 'w-5 h-5' }), title: t('tasbih'), desc: t('tasbihDesc') },
-            { nav: 'qibla', icon: QiblaIcon({ className: 'w-5 h-5' }), title: t('qiblaFinder') || 'Qibla Finder', desc: t('qiblaDesc') || 'Find the direction of the Kaaba' },
+            { nav: 'tasbih', icon: `<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" d="M5 4c1 5 3.5 8 7 8s6-3 7-8" opacity="0.35"/><circle cx="5.2" cy="5" r="1.6"/><circle cx="7" cy="9" r="1.6"/><circle cx="10" cy="11.4" r="1.6"/><circle cx="14" cy="11.4" r="1.6"/><circle cx="17" cy="9" r="1.6"/><circle cx="18.8" cy="5" r="1.6"/><path stroke-linecap="round" d="M12 12v4m0 0-1.5 4M12 16l1.5 4M12 16v5"/></svg>`, title: t('tasbih'), desc: t('tasbihDesc') },
+            { nav: 'qibla', icon: `<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linejoin="round" d="M12 5l2.2 7L12 19l-2.2-7L12 5z" fill="currentColor" fill-opacity="0.18"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>`, title: t('qiblaFinder') || 'Qibla Finder', desc: t('qiblaDesc') || 'Find the direction of the Kaaba' },
         ]},
     ];
 
@@ -369,7 +377,7 @@ const renderExplore = (container) => {
         groupLabel.textContent = group.title;
         container.appendChild(groupLabel);
         const grid = document.createElement('div');
-        grid.className = `grid grid-cols-1 sm:grid-cols-2 gap-3 ${group.items.length > 2 ? 'lg:grid-cols-3 xl:grid-cols-4' : ''}`;
+        grid.className = `grid grid-cols-1 sm:grid-cols-2 gap-3 ${group.items.length === 6 ? 'lg:grid-cols-3' : group.items.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-2 max-w-4xl'}`;
         grid.innerHTML = group.items.map((link) => `
             <button type="button" data-nav="${link.nav}" ${link.subNav ? `data-sub-nav="${link.subNav}"` : ''} class="surface-card p-4 flex items-center gap-3 text-left min-w-0 min-h-[72px]">
                 <div class="icon-square">
@@ -428,7 +436,7 @@ export const renderHomePage = (container, props) => {
     const init = () => {
         container.innerHTML = '';
         const homeWrapper = document.createElement('div');
-        homeWrapper.className = 'w-full space-y-8';
+        homeWrapper.className = 'w-full space-y-8 pb-24'; // clearance so the floating AI button never covers the last cards
         if (getCurrentLanguage() === 'ar') homeWrapper.dir = 'rtl';
 
         renderGreeting(homeWrapper);
@@ -439,7 +447,7 @@ export const renderHomePage = (container, props) => {
         if (topRow.children.length === 1) topRow.firstElementChild.classList.add('lg:col-span-2');
         homeWrapper.appendChild(topRow);
         const dailyRow = document.createElement('div');
-        dailyRow.className = 'grid grid-cols-1 lg:grid-cols-2 gap-4 items-start';
+        dailyRow.className = 'grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch max-w-[1280px] mx-auto w-full';
         const dailyVerseCard = renderDailyVerse(dailyRow);
         const dailyHadithCard = renderDailyHadith(dailyRow);
         homeWrapper.appendChild(dailyRow);

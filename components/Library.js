@@ -60,7 +60,8 @@ export const renderLibrary = (container, props = {}) => {
         if (/mp4|webm|mov/i.test(att.extension_type || '')) {
             return `<div class="mt-3"><video controls preload="none" playsinline class="w-full rounded-xl bg-black" src="${url}"></video><p class="text-[11px] text-slate-500 mt-1">${label}${meta ? ` (${esc(meta)})` : ''}</p></div>`;
         }
-        return `<a href="${url}" target="_blank" rel="noopener" class="inline-flex mt-3 px-3 py-1.5 btn-primary rounded-lg text-[12px] font-bold min-h-[44px] px-3 inline-flex items-center">Open ${esc(att.extension_type || 'file')}${meta ? ` · ${esc(meta)}` : ''}</a>`;
+        const openLabel = /pdf/i.test(att.extension_type || '') ? t('openPdf') : `${t('openFile') || 'Open file'}${att.extension_type ? ` (${String(att.extension_type).toUpperCase()})` : ''}`;
+        return `<a href="${url}" target="_blank" rel="noopener" class="inline-flex mt-3 px-3 py-1.5 btn-primary rounded-lg text-[12px] font-bold min-h-[44px] px-3 inline-flex items-center"><bdi>${esc(openLabel)}</bdi>${meta ? ` · ${esc(meta)}` : ''}</a>`;
     }).join('');
 
     const render = () => {

@@ -90,7 +90,7 @@ export const renderBookmarks = (container, props) => {
 
         if (items.length === 0) {
             return `
-                <div class="flex flex-col items-center justify-center py-20 text-center space-y-4">
+                <div class="col-span-full w-full max-w-xl mx-auto flex flex-col items-center justify-center py-20 text-center space-y-4">
                     <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center text-slate-400">
                         ${BookmarkIcon({className: "w-10 h-10"})}
                     </div>

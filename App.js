@@ -76,11 +76,12 @@ const App = (rootElement) => {
     let currentContentCleanup = null;
     let lastRenderedTab = null;
 
+    const TasbihBeadsIcon = ({className = 'w-6 h-6'} = {}) => `<svg class="${className}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" d="M5 4c1 5 3.5 8 7 8s6-3 7-8" opacity="0.35"/><circle cx="5.2" cy="5" r="1.6"/><circle cx="7" cy="9" r="1.6"/><circle cx="10" cy="11.4" r="1.6"/><circle cx="14" cy="11.4" r="1.6"/><circle cx="17" cy="9" r="1.6"/><circle cx="18.8" cy="5" r="1.6"/><path stroke-linecap="round" d="M12 12v4m0 0-1.5 4M12 16l1.5 4M12 16v5"/></svg>`;
     const getTabs = () => [
         { id: 'home', label: t('home'), icon: HomeIcon, mobileLabel: t('home') },
         { id: 'quran', label: t('quran'), icon: QuranIcon, mobileLabel: t('quran') },
         { id: 'hadith', label: t('hadith'), icon: HadithIcon, mobileLabel: t('hadithTab') },
-        { id: 'tasbih', label: t('tasbih'), icon: BeadsIcon, mobileLabel: t('tasbihTab') },
+        { id: 'tasbih', label: t('tasbih'), icon: TasbihBeadsIcon, mobileLabel: t('tasbihTab') },
         { id: 'adhan', label: t('prayerTimes'), icon: PrayerIcon, mobileLabel: t('adhanTab') },
     ];
 
@@ -150,7 +151,7 @@ const App = (rootElement) => {
                                 ${BackIcon({className: "w-5 h-5"})}
                             </button>
                         ` : ''}
-                        <h1 dir="ltr" class="text-base md:text-lg font-bold text-[#101828] whitespace-nowrap">Al Quran <span class="text-theme-700">Web</span></h1>
+                        <h1 dir="ltr" aria-label="Al Quran Web" class="text-base md:text-lg font-bold text-[#101828] whitespace-nowrap">Al Quran <span class="text-theme-700">Web</span></h1>
                     </div>
                     <nav class="hidden lg:flex items-center gap-1 text-sm font-medium">
                          ${getTabs().map(tab => `
@@ -348,6 +349,13 @@ const App = (rootElement) => {
         lastRenderedTab = state.activeTab;
     };
 
+    let aiPreloadPromise = null;
+    const preloadAI = () => {
+        if (!aiPreloadPromise) aiPreloadPromise = import('./components/AIAssistant.js').catch(() => { aiPreloadPromise = null; return null; });
+        return aiPreloadPromise;
+    };
+    const escapeHtmlApp = (text) => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
     const renderAIModal = () => {
         const existing = document.getElementById('ai-modal-overlay');
         if (!state.isAIModalOpen) {
@@ -363,26 +371,46 @@ const App = (rootElement) => {
         overlay.innerHTML = `
             <div class="absolute inset-0 bg-slate-950/50" id="ai-modal-backdrop"></div>
             <div class="relative w-full max-w-2xl bg-white rounded-2xl border border-[#e4e7ec] overflow-hidden flex flex-col h-[85dvh]">
-                <div id="ai-modal-content" class="flex-1 overflow-hidden">
-                    <div class="h-full flex flex-col items-center justify-center gap-4 p-8" role="status">
-                        <div class="w-8 h-8 border-2 border-theme-500 border-t-transparent rounded-full animate-spin"></div>
-                        <p class="text-sm font-bold text-slate-600">${t('loading')}</p>
-                    </div>
-                </div>
+                <div id="ai-modal-content" class="flex-1 overflow-hidden"></div>
             </div>
         `;
 
         document.body.appendChild(overlay);
 
         const content = overlay.querySelector('#ai-modal-content');
-        import('./components/AIAssistant.js').then(({ renderAIAssistant }) => renderAIAssistant(content, {
+        // Instant shell: header, labeled Close/Clear, saved history and
+        // input render NOW, before the AI chunk arrives. Clear works in
+        // the shell too; the real component replaces it when loaded.
+        let shellHistory = [];
+        try { const parsed = JSON.parse(localStorage.getItem('ai_chat_history') || '[]'); if (Array.isArray(parsed)) shellHistory = parsed.filter(m => m && typeof m.text === 'string'); } catch (e) {}
+        const shellRtl = state.language === 'ar';
+        content.innerHTML = `
+            <div class="flex flex-col h-full w-full px-4 py-4" dir="${shellRtl ? 'rtl' : 'ltr'}">
+                <div class="flex items-center justify-between pb-4 mb-2 border-b border-slate-200">
+                    <button type="button" id="ai-shell-close" class="min-h-[44px] px-3 -ms-2 rounded-full hover:bg-slate-100 text-sm font-bold text-slate-700" aria-label="${escapeHtmlApp(t('close'))}"><span aria-hidden="true" class="text-lg leading-none">×</span> ${escapeHtmlApp(t('close'))}</button>
+                    <h2 class="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">${escapeHtmlApp(t('aiAssistant'))}</h2>
+                    <button type="button" id="ai-shell-clear" class="min-h-[44px] px-3 rounded-full hover:bg-slate-100 text-slate-600 text-sm font-bold" aria-label="${escapeHtmlApp(t('clearChat'))}">${escapeHtmlApp(t('clearChat'))}</button>
+                </div>
+                <div class="flex-1 overflow-y-auto py-2 space-y-3 flex flex-col" id="ai-shell-history">
+                    ${shellHistory.length ? shellHistory.map(m => `<div class="flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}"><div dir="auto" class="max-w-[85%] px-4 py-3 rounded-xl text-sm leading-relaxed break-words ${m.role === 'user' ? 'bg-[#101828] text-white' : 'bg-white text-slate-800 border border-[#e4e7ec]'}">${escapeHtmlApp(m.text)}</div></div>`).join('') : `<p class="text-sm text-slate-500 text-center py-8">${escapeHtmlApp(t('loading'))}</p>`}
+                </div>
+                <div class="pt-3"><div class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl ps-4 pe-2 py-2">
+                    <input type="text" disabled dir="${shellRtl ? 'rtl' : 'auto'}" style="text-align:start" placeholder="${escapeHtmlApp(t('askPlaceholder'))}" class="flex-1 min-w-0 bg-transparent text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none">
+                    <span class="w-5 h-5 border-2 border-theme-500 border-t-transparent rounded-full animate-spin shrink-0" role="status" aria-label="${escapeHtmlApp(t('loading'))}"></span>
+                </div></div>
+            </div>`;
+        content.querySelector('#ai-shell-close').onclick = () => { state.isAIModalOpen = false; render(); };
+        content.querySelector('#ai-shell-clear').onclick = () => {
+            if (confirm(t('confirmClearChat'))) { localStorage.removeItem('ai_chat_history'); content.querySelector('#ai-shell-history').innerHTML = ''; }
+        };
+        preloadAI().then((mod) => { if (!mod || !content.isConnected) return; const { renderAIAssistant } = mod; content.innerHTML = ''; return renderAIAssistant(content, {
             ...state,
             onBack: () => {
                 state.isAIModalOpen = false;
                 render();
             },
             navigateTo: (nav) => openReader(nav.surahNumber, nav.ayahNumber)
-        })).catch(() => {
+        }); }).catch(() => {
             if (content.isConnected) content.innerHTML = `<div class="h-full flex flex-col items-center justify-center gap-4 p-8 text-center"><p class="text-sm font-bold text-slate-700">${t('sectionLoadError')}</p><button type="button" class="btn-primary px-5 min-h-[44px] rounded-xl font-bold" onclick="location.reload()">${t('retry')}</button></div>`;
         });
 
@@ -417,6 +445,11 @@ const App = (rootElement) => {
             state.isAIModalOpen = true;
             render();
         });
+        btn.addEventListener('pointerenter', preloadAI);
+        btn.addEventListener('focus', preloadAI);
+        btn.addEventListener('touchstart', preloadAI, { passive: true });
+        if (window.requestIdleCallback) window.requestIdleCallback(preloadAI, { timeout: 4000 });
+        else setTimeout(preloadAI, 2500);
 
         document.body.appendChild(btn);
     };
@@ -638,6 +671,9 @@ const App = (rootElement) => {
     rootElement.innerHTML = ''; rootElement.appendChild(appContainer);
 
     // Global Event Listeners
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && state.isAIModalOpen) { state.isAIModalOpen = false; render(); }
+    });
     window.addEventListener('ask-ai-tafsir', (e) => {
         const { surahName, ayahNum, text } = e.detail;
         window.aiAssistantInitialPrompt = t('aiExplainVersePrompt', { surahName, ayahNum, text });

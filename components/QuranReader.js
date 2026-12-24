@@ -507,7 +507,13 @@ export const renderQuranReader = (container, cache, props) => {
             // avoid showing it twice. Surah 1 ayah 1 IS the basmala and
             // 27:30 keeps its internal basmala (only i===0 is touched).
             const stripBasmala = (text) => {
-                const norm = (w) => w.replace(/[\u064B-\u0652\u0670]/g, '').replace(/ٱ/g, 'ا');
+                // Real alquran.cloud Uthmani text: بِسۡمِ ٱللَّهِ ٱلرَّحۡمَـٰنِ
+                // ٱلرَّحِیمِ — contains U+06E1 (ۡ), tatweel U+0640 and
+                // Farsi yeh U+06CC, none of which the old harakat-only
+                // normalizer stripped, so the match silently failed.
+                const norm = (w) => w
+                    .replace(/[\u0640\u064B-\u065F\u0670\u06D6-\u06ED\u200B-\u200F\uFEFF]/g, '')
+                    .replace(/[ٱإأآ]/g, 'ا').replace(/ی/g, 'ي').replace(/ى/g, 'ي');
                 const words = String(text || '').trim().split(/\s+/);
                 const expected = ['بسم', 'الله', 'الرحمن', 'الرحيم'];
                 if (words.length > 4 && expected.every((w, i) => norm(words[i]) === w)) return words.slice(4).join(' ');
@@ -858,6 +864,60 @@ export const renderQuranReader = (container, cache, props) => {
         }));
     };
 
+    const bindAyahTap = () => {
+        const ayahContainer = contentArea.querySelector('#ayah-container');
+        if (!ayahContainer) return;
+        ayahContainer.onclick = (e) => {
+            try {
+                const playBtn = e.target.closest?.('.play-ayah-btn');
+                if (playBtn) {
+                    e.stopPropagation();
+                    playAyahAudio(parseInt(playBtn.dataset.surah), parseInt(playBtn.dataset.ayah));
+                    return;
+                }
+                const bookmarkBtn = e.target.closest?.('.bookmark-ayah-btn');
+                if (bookmarkBtn) {
+                    e.stopPropagation();
+                    const surahNum = parseInt(bookmarkBtn.dataset.surah);
+                    const ayahNum = parseInt(bookmarkBtn.dataset.ayah);
+                    const surah = state.pageData;
+                    const ayah = surah?.ayahs.find(a => a.numberInSurah === ayahNum);
+                    if (!ayah) return;
+                    props.toggleBookmark('quran', {
+                        id: `${surahNum}:${ayahNum}`, surahNum, ayahNum,
+                        title: `${t('surah')} ${surahNum}: ${surah.englishName}`,
+                        subtitle: `${t('ayah')} ${ayahNum}`, text: ayah.text, lang: 'ar'
+                    });
+                    return;
+                }
+                const item = e.target.closest?.('.ayah-item');
+                if (!item || !state.pageData) return;
+                const ayahNum = parseInt(item.dataset.num);
+                if (!Number.isFinite(ayahNum)) return;
+                contentArea.querySelectorAll('.active-ayah-span, .bg-theme-50').forEach(x => {
+                    x.classList.remove('active-ayah-span', 'bg-theme-50', 'border-theme-500/30');
+                });
+                if (item.classList.contains('ayah-span')) item.classList.add('active-ayah-span');
+                else item.classList.add('bg-theme-50', 'border-theme-500/30');
+                state.ayahTouched = true;
+                setModalState({ activeAyah: ayahNum, isTafsirModal: true, loadingTafsir: true, activeTafsirAyah: { surah: state.pageData.number, ayah: ayahNum } });
+                const jumpTrigger = contentArea.querySelector('#jump-trigger');
+                if (jumpTrigger) jumpTrigger.innerHTML = `${t('jump')} · <bdi dir="ltr">${state.pageData.number}:${ayahNum}</bdi>`;
+                fetchTafsir(state.pageData.number, ayahNum);
+            } catch (err) {
+                console.error('Ayah tap failed:', err);
+                // Fallback: never leave a tap doing nothing visible.
+                try {
+                    const item = e.target.closest?.('.ayah-item');
+                    const ayahNum = parseInt(item?.dataset.num);
+                    if (Number.isFinite(ayahNum) && state.pageData) {
+                        setModalState({ isTafsirModal: true, loadingTafsir: false, activeTafsirAyah: { surah: state.pageData.number, ayah: ayahNum }, tafsirData: { text: t('tafsirNotFound') } });
+                    }
+                } catch (e2) { console.error(e2); }
+            }
+        };
+    };
+
     const renderReaderView = () => {
         if (state.loading) {
             contentArea.innerHTML = `<div class="reader-layout"><div class="reader-columns"><div class="reader-pane flex h-[70vh] flex-col items-center justify-center">${createSpinner(t('loadingPage')).outerHTML}</div>${sidePanelHtml(state.selectedSurah?.number)}</div></div>`;
@@ -897,6 +957,12 @@ export const renderQuranReader = (container, cache, props) => {
             if (!state.processing) {
                 contentArea.querySelector('.processing-spinner-wrap')?.remove();
             }
+            // Rebind tap handling on THIS instance: after an App remount
+            // this early return used to leave #ayah-container.onclick
+            // pointing at the previous, unmounted reader closure, so a
+            // tap only highlighted and the sheet never opened.
+            bindAyahTap();
+            bindSidePanel(contentArea);
             return;
         }
 
@@ -967,51 +1033,7 @@ export const renderQuranReader = (container, cache, props) => {
             document.getElementById('back-to-top')?.remove();
         };
         
-        contentArea.querySelector('#ayah-container').onclick = (e) => {
-            const playBtn = e.target.closest('.play-ayah-btn');
-            if (playBtn) {
-                e.stopPropagation();
-                playAyahAudio(parseInt(playBtn.dataset.surah), parseInt(playBtn.dataset.ayah));
-                return;
-            }
-            const bookmarkBtn = e.target.closest('.bookmark-ayah-btn');
-            if (bookmarkBtn) {
-                e.stopPropagation();
-                const surahNum = parseInt(bookmarkBtn.dataset.surah);
-                const ayahNum = parseInt(bookmarkBtn.dataset.ayah);
-                const surah = state.pageData;
-                const ayah = surah.ayahs.find(a => a.numberInSurah === ayahNum);
-                
-                props.toggleBookmark('quran', {
-                    id: `${surahNum}:${ayahNum}`,
-                    surahNum,
-                    ayahNum,
-                    title: `${t('surah')} ${surahNum}: ${surah.englishName}`,
-                    subtitle: `${t('ayah')} ${ayahNum}`,
-                    text: ayah.text,
-                    lang: 'ar'
-                });
-                return;
-            }
-
-            const item = e.target.closest('.ayah-item');
-            if (item) {
-                const ayahNum = parseInt(item.dataset.num);
-                contentArea.querySelectorAll('.active-ayah-span, .bg-theme-50').forEach(x => {
-                    x.classList.remove('active-ayah-span', 'bg-theme-50', '', 'border-theme-500/30');
-                });
-                if (item.classList.contains('ayah-span')) {
-                    item.classList.add('active-ayah-span');
-                } else {
-                    item.classList.add('bg-theme-50', '', 'border-theme-500/30');
-                }
-                state.ayahTouched = true;
-                setModalState({ activeAyah: ayahNum, isTafsirModal: true, activeTafsirAyah: { surah: s.number, ayah: ayahNum } });
-                const jumpTrigger = contentArea.querySelector('#jump-trigger');
-                if (jumpTrigger) jumpTrigger.innerHTML = `${t('jump')} · <bdi dir="ltr">${s.number}:${ayahNum}</bdi>`;
-                fetchTafsir(s.number, ayahNum);
-            }
-        };
+        bindAyahTap();
         contentArea.querySelector('#jump-trigger').onclick = () => setModalState({ isJumpModal: true });
         contentArea.querySelector('#settings-trigger').onclick = () => setModalState({ isSettingsModal: true });
         bindSidePanel(contentArea);
@@ -1094,6 +1116,9 @@ export const renderQuranReader = (container, cache, props) => {
             modal = document.createElement('div');
             modal.id = 'tafsir-panel';
             modal.className = 'fixed inset-0 z-[110] flex items-end justify-center';
+            // Inline positioning too: the sheet must appear even if the
+            // Tailwind CDN has not generated these arbitrary classes yet.
+            modal.style.cssText = 'position:fixed;inset:0;z-index:110;display:flex;align-items:flex-end;justify-content:center;';
             document.body.appendChild(modal);
         }
         const surahName = state.selectedSurah?.englishName || '';
@@ -1101,7 +1126,7 @@ export const renderQuranReader = (container, cache, props) => {
         const lang = getCurrentLanguage();
         const isAr = lang === 'ar';
 
-        const isBookmarked = (props.bookmarks?.quran || []).some(b => b.id === `${state.pageData.number}:${ayahNum}`);
+        const isBookmarked = (props.bookmarks?.quran || []).some(b => b.id === `${state.pageData?.number}:${ayahNum}`);
 
         modal.innerHTML = `
             <div class="absolute inset-0 bg-slate-950/80 pointer-events-auto" id="tafsir-backdrop"></div>
@@ -1178,11 +1203,11 @@ export const renderQuranReader = (container, cache, props) => {
                 .catch(() => { if (wbwEl?.isConnected) wbwEl.innerHTML = '<p class="text-sm text-slate-500">Word-by-word unavailable offline.</p>'; });
         }
         modal.querySelector('#close-tafsir').onclick = () => setModalState({ isTafsirModal: false, loadingTafsir: false });
-        modal.querySelector('#tafsir-play-btn')?.addEventListener('click', () => playAyahAudio(state.pageData.number, parseInt(ayahNum)));
-        modal.querySelector('#tafsir-share-btn').onclick = () => shareAyah(state.pageData.number, parseInt(ayahNum));
-        modal.querySelector('#tafsir-share-image-btn').onclick = () => shareAyahImage(state.pageData.number, parseInt(ayahNum));
+        modal.querySelector('#tafsir-play-btn')?.addEventListener('click', () => playAyahAudio(state.pageData?.number, parseInt(ayahNum)));
+        modal.querySelector('#tafsir-share-btn').onclick = () => shareAyah(state.pageData?.number, parseInt(ayahNum));
+        modal.querySelector('#tafsir-share-image-btn').onclick = () => shareAyahImage(state.pageData?.number, parseInt(ayahNum));
         modal.querySelector('#tafsir-bookmark-btn')?.addEventListener('click', () => {
-            const surahNum = state.pageData.number;
+            const surahNum = state.pageData?.number;
             const ayahNum = state.activeTafsirAyah.ayah;
             const surah = state.pageData;
             const ayah = surah.ayahs.find(a => a.numberInSurah === ayahNum);
@@ -1553,6 +1578,13 @@ export const renderQuranReader = (container, cache, props) => {
         };
     };
 
+    const onReaderEscape = (e) => {
+        if (e.key === 'Escape' && (state.isTafsirModal || state.isJumpModal || state.isSettingsModal)) {
+            setModalState({ isTafsirModal: false, loadingTafsir: false, isJumpModal: false, isSettingsModal: false });
+        }
+    };
+    document.addEventListener('keydown', onReaderEscape);
+
     // Initialize
     render();
     fetchSurahList();
@@ -1565,6 +1597,7 @@ export const renderQuranReader = (container, cache, props) => {
 
 
     return () => {
+        document.removeEventListener('keydown', onReaderEscape);
         if (contentArea._scrollHandler) window.removeEventListener('scroll', contentArea._scrollHandler);
         stopAyahAudio();
         document.getElementById('tafsir-panel')?.remove();

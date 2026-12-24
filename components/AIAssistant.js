@@ -4,8 +4,10 @@ import {
     ArrowLeftIcon, ArrowRightIcon,
     TrashIcon
 } from './Icons.js';
-import { GoogleGenAI } from "@google/genai";
-import { marked } from 'marked';
+// GoogleGenAI SDK + marked are loaded lazily on first send/render:
+// statically importing them made the whole AI chunk slow to open
+// (blank modal for 15s+). The shell/history must render instantly.
+let markedParse = null;
 import { fetchQuranEncListCached } from '../utils/quranEncCache.js';
 
 const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -72,7 +74,7 @@ export const renderAIAssistant = (container, props) => {
     inputArea.className = "pt-3";
     inputArea.innerHTML = `
         <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl ps-4 pe-2 py-2 focus-within:border-theme-600 transition-colors">
-            <input type="text" id="ai-input" dir="auto" aria-label="Message" placeholder="${t('askPlaceholder') || 'Ask about a verse or a topic...'}" class="flex-1 min-w-0 bg-transparent text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none">
+            <input type="text" id="ai-input" dir="${isRtl ? 'rtl' : 'auto'}" style="text-align:start" aria-label="Message" placeholder="${t('askPlaceholder') || 'Ask about a verse or a topic...'}" class="flex-1 min-w-0 bg-transparent text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none">
             <button type="button" id="ai-send-btn" class="btn-primary shrink-0 w-11 h-11 rounded-xl transition-colors flex items-center justify-center" aria-label="Send">
                 ${SendIcon({className: "w-5 h-5"})}
             </button>
@@ -140,7 +142,7 @@ export const renderAIAssistant = (container, props) => {
 
     const formatAssistantResponse = (text) => {
         // Use marked for markdown
-        let formatted = sanitizeHtml(marked.parse(String(text ?? '')));
+        let formatted = markedParse ? sanitizeHtml(markedParse(String(text ?? ''))) : escapeHtml(text).replace(/\n/g, '<br>');
 
         // Detect Quran verses: (Surah Name X:Y)
         const verseRegex = /\(Surah\s+([A-Za-z\s-]+)\s+(\d+):(\d+)\)/g;
@@ -232,6 +234,7 @@ export const renderAIAssistant = (container, props) => {
 
             const refusalMessage = t('aiOffTopicRefusal');
 
+            const { GoogleGenAI } = await import("@google/genai");
             const ai = new GoogleGenAI({ apiKey });
             const response = await Promise.race([
                 ai.models.generateContent({
@@ -355,6 +358,7 @@ export const renderAIAssistant = (container, props) => {
     });
 
     renderMessages();
+    import('marked').then(m => { markedParse = m.marked.parse.bind(m.marked); renderMessages(); }).catch(() => {});
 
     // Check for initial prompt
     if (window.aiAssistantInitialPrompt) {

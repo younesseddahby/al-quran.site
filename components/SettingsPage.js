@@ -50,11 +50,11 @@ export const renderSettingsPage = (container, props) => {
             ${control}
         </div>`;
     const segmented = (attr, options, current) => `
-        <div class="flex flex-wrap p-1 bg-white border border-[#e4e7ec] rounded-full w-fit max-w-full">
-            ${options.map(([id, label]) => `<button type="button" data-${attr}="${id}" aria-pressed="${current === id}" class="min-h-[44px] px-4 text-[13px] font-bold rounded-full ${current === id ? 'btn-primary' : 'text-slate-600'}">${label}</button>`).join('')}
+        <div class="flex flex-wrap p-1 bg-white border border-[#e4e7ec] rounded-2xl w-full">
+            ${options.map(([id, label]) => `<button type="button" data-${attr}="${id}" aria-pressed="${current === id}" class="flex-1 min-h-[44px] px-3 text-[13px] font-bold rounded-xl ${current === id ? 'btn-primary' : 'text-slate-600'}">${label}</button>`).join('')}
         </div>`;
     const select = (id, label, options, current, dir) => `
-        <select id="${id}" ${dir ? `dir="${dir}"` : ''} aria-label="${label}" class="w-full sm:max-w-md min-h-[44px] ps-3 pe-10 bg-white rounded-lg border border-slate-300 text-sm font-bold text-slate-700">
+        <select id="${id}" ${dir ? `dir="${dir}"` : ''} aria-label="${label}" class="w-full min-h-[44px] ps-3 pe-10 bg-white rounded-lg border border-slate-300 text-sm font-bold text-slate-700">
             ${options.map(([value, text]) => `<option value="${escapeHtml(value)}" ${value === current ? 'selected' : ''}>${escapeHtml(text)}</option>`).join('')}
         </select>`;
 
@@ -72,7 +72,7 @@ export const renderSettingsPage = (container, props) => {
 
             <div class="space-y-4">
                 ${section(t('language'), row(t('language'), `
-                    <div class="divide-y divide-[#e4e7ec] border border-[#e4e7ec] rounded-xl bg-white overflow-hidden sm:max-w-md">
+                    <div class="divide-y divide-[#e4e7ec] border border-[#e4e7ec] rounded-xl bg-white overflow-hidden w-full">
                         ${[['ar', 'العربية'], ['en', 'English'], ['fr', 'Français'], ['es', 'Español'], ['id', 'Indonesia'], ['tr', 'Türkçe']].map(([l, name]) => `
                             <button type="button" data-lang="${l}" aria-pressed="${language === l}" class="lang-btn w-full min-h-[44px] flex items-center justify-between px-4 py-3 text-sm font-bold ${language === l ? 'text-theme-700 bg-theme-50' : 'text-slate-700 hover:bg-slate-50'}">
                                 <span>${name}</span>${language === l ? CheckIcon({ className: 'w-4 h-4 shrink-0' }) : ''}
@@ -82,7 +82,7 @@ export const renderSettingsPage = (container, props) => {
                 ${section(t('settingsReading'), `
                     ${row(t('displayMode'), segmented('mode', [['both', t('displayBoth')], ['translation', t('displayTranslation')], ['arabic', t('displayArabic')]], readerDisplayMode))}
                     ${row(t('translation'), `
-                        <select id="settings-translation" dir="ltr" aria-label="${t('translation')}" class="w-full sm:max-w-md min-h-[44px] ps-3 pe-10 bg-white rounded-lg border border-slate-300 text-[13px] font-bold text-slate-700">
+                        <select id="settings-translation" dir="ltr" aria-label="${t('translation')}" class="w-full min-h-[44px] ps-3 pe-10 bg-white rounded-lg border border-slate-300 text-[13px] font-bold text-slate-700">
                             <option value="${escapeHtml(stored('quranenc_translation', 'english_rwwad'))}">${t('loading')}</option>
                         </select>
                         <p id="settings-translation-attribution" class="text-[12px] text-slate-600 mt-2"></p>`)}
@@ -94,7 +94,7 @@ export const renderSettingsPage = (container, props) => {
 
                 ${section(t('settingsAudio'), `
                     ${row(t('reciter'), select('settings-reciter', t('reciter'), RECITERS.map(r => [r.id, r.name]), stored('ayahReciter', RECITERS[0].id), 'ltr'))}
-                    <div class="grid grid-cols-2 gap-4 sm:max-w-md">
+                    <div class="grid grid-cols-2 gap-4 w-full">
                         ${row(t('repeat'), select('settings-repeat', t('repeat'), [1, 2, 3, 5, 10].map(n => [String(n), `${n}×`]), stored('ayahRepeat', '1')))}
                         ${row(t('range'), select('settings-range', t('range'), [1, 3, 5, 10, 20].map(n => [String(n), `${n} ${t('ayahs')}`]), stored('ayahRange', '1')))}
                     </div>

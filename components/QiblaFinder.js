@@ -164,18 +164,18 @@ export const renderQiblaFinder = (container, props = {}) => {
                 ${!state.permissionGranted && !state.error && state.manualAngle === null ? `
                     <div class="bg-white p-4 sm:p-8 rounded-xl text-center border border-slate-200/50 shadow-sm">
                         <div class="w-20 h-20 mx-auto bg-theme-50 text-theme-600 rounded-full flex items-center justify-center mb-6">
-                            ${QiblaIcon({className: 'w-10 h-10'})}
+                            <svg class="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linejoin="round" d="M12 5l2.2 7L12 19l-2.2-7L12 5z" fill="currentColor" fill-opacity="0.18"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>
                         </div>
                         <h3 class="text-xl font-bold text-slate-900 mb-2">${t('compassPermission') || 'Compass & Location Access'}</h3>
-                        <p class="text-slate-500 mb-8 max-w-md mx-auto">${t('compassPermissionDesc') || 'We need access to your device\'s compass and location to accurately determine the Qibla direction.'}</p>
+                        <p dir="auto" class="text-slate-500 mb-8 max-w-md mx-auto">${t('compassPermissionDesc') || 'We need access to your device\'s compass and location to accurately determine the Qibla direction.'}</p>
                         <button type="button" id="grant-permission-btn" class="btn-primary px-8 min-h-[44px] rounded-xl font-bold transition-colors">
                             ${t('grantPermission') || 'Grant Permission'}
                         </button>
                         <div class="mt-8 pt-6 border-t border-slate-200 text-start">
                             <p class="font-bold text-slate-900 mb-1">${t('qiblaManualTitle')}</p>
-                            <p class="text-sm text-slate-600 mb-3">${t('qiblaManualHint')}</p>
+                            <p dir="auto" class="text-sm text-slate-600 mb-3">${t('qiblaManualHint')}</p>
                             <div class="flex gap-2">
-                                <input id="qibla-city-input" type="text" aria-label="${t('cityName')}" value="${escapeHtml(state.cityQuery)}" placeholder="${t('cityName')}…" class="flex-1 min-w-0 bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-theme-600">
+                                <input id="qibla-city-input" type="text" aria-label="${t('cityName')}" value="${escapeHtml(state.cityQuery)}" placeholder="${t('cityName')}" class="flex-1 min-w-0 bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-theme-600">
                                 <button type="button" id="qibla-city-btn" class="btn-primary shrink-0 px-4 min-h-[44px] rounded-xl text-sm font-bold transition-colors" ${state.cityLoading ? 'disabled' : ''}>
                                     ${state.cityLoading ? t('loading') : t('calculate')}
                                 </button>
