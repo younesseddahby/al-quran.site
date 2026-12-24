@@ -109,6 +109,7 @@ export const renderAIAssistant = (container, props) => {
             msgEl.innerHTML = `
                 <div class="max-w-[85%] px-4 py-3 rounded-2xl text-sm leading-relaxed markdown-content ${msg.role === 'user' ? 'bg-theme-600 text-white' : 'bg-white text-slate-800 border border-slate-200'}">
                     ${content}
+                    ${msg.sources ? `<p class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500">${msg.sources}</p>` : ''}
                 </div>
             `;
             chatArea.appendChild(msgEl);
@@ -162,14 +163,48 @@ export const renderAIAssistant = (container, props) => {
             // search is down, the assistant still answers from its own
             // knowledge (the prompt already covers the no-context case).
             let context = "";
+            let quranEncAttribution = "";
             try {
                 const quranSearchUrl = `https://api.quran.com/api/v4/search?q=${encodeURIComponent(text.trim())}&size=5&language=en`;
                 const searchResponse = await fetch(quranSearchUrl);
                 const searchData = await searchResponse.json();
-                if (searchData.search && searchData.search.results) {
-                    context = searchData.search.results.map((result) => {
+                const results = searchData.search?.results || [];
+                if (results.length) {
+                    context = results.map((result) => {
                         return `[Surah ${result.surah}, Verse ${result.verse}]: ${result.text}`;
                     }).join("\n\n");
+                    // QuranEnc (IslamHouse) verbatim translation/footnotes for
+                    // the top verses, under Abdullah Radman's terms: full text
+                    // exactly as published, attribution where it appears,
+                    // latest version live, errors to admin@islamhouse.com.
+                    // The AI's own explanation is never presented as theirs.
+                    try {
+                        const translationKey = localStorage.getItem('quranenc_translation') || 'english_rwwad';
+                        const [listRes, ...ayaRes] = await Promise.all([
+                            fetch('https://quranenc.com/api/v1/translations/list'),
+                            ...results.slice(0, 3).map(r => fetch(`https://quranenc.com/api/v1/translation/aya/${translationKey}/${r.surah}/${r.verse}`)),
+                        ]);
+                        const list = (await listRes.json()).translations || [];
+                        const meta = list.find(x => x.key === translationKey);
+                        if (meta) {
+                            const name = meta.title.replace(/^(English|French|Spanish) Translation - /, '');
+                            quranEncAttribution = `${name}, version ${meta.version}. Source: QuranEnc.com`;
+                        }
+                        const blocks = [];
+                        for (let i = 0; i < ayaRes.length; i++) {
+                            const aya = (await ayaRes[i].json()).result;
+                            if (!aya) continue;
+                            blocks.push(`[QuranEnc verbatim, Surah ${results[i].surah}:${results[i].verse}] Translation: ${aya.translation}${aya.footnotes ? `\nFootnotes (tafsir): ${aya.footnotes}` : ''}`);
+                        }
+                        if (blocks.length && quranEncAttribution) {
+                            context += `\n\nQuranEnc published text (${quranEncAttribution}):\n` + blocks.join("\n\n");
+                        } else {
+                            quranEncAttribution = "";
+                        }
+                    } catch (encError) {
+                        console.warn('QuranEnc unavailable for AI context:', encError);
+                        quranEncAttribution = "";
+                    }
                 }
             } catch (searchError) {
                 console.warn('Quran search unavailable, answering without context:', searchError);
@@ -227,12 +262,17 @@ export const renderAIAssistant = (container, props) => {
                     “Indeed, Allah is with the patient.”
                     (Surah Al-Baqarah 2:153)
 
+                    QuranEnc citation rules:
+                    - Text marked [QuranEnc verbatim] is published translation/tafsir. Quote it only word-for-word, in a blockquote, followed by the attribution line given with it.
+                    - Your own explanation is your own work: never present your summary or paraphrase as QuranEnc text, and never alter their wording.
+                    - If you do not quote QuranEnc text, do not claim it as a source.
+
                     Retrieved Quranic Context:
                     ${context || "No specific verses found for this query. Use your internal knowledge but be cautious."}`
                 }
             });
 
-            const assistantMsg = { role: 'assistant', text: response.text };
+            const assistantMsg = { role: 'assistant', text: response.text, ...(quranEncAttribution ? { sources: `Translation/tafsir consulted: ${quranEncAttribution}` } : {}) };
             messages.push(assistantMsg);
             localStorage.setItem('ai_chat_history', JSON.stringify(messages));
         } catch (error) {

@@ -345,6 +345,7 @@ const renderExplore = (container) => {
             { nav: 'hadith', icon: HadithIcon({ className: 'w-5 h-5' }), title: t('discoverHadith'), desc: t('discoverHadithDesc') },
             { nav: 'asma', icon: BookOpenIcon({ className: 'w-5 h-5' }), title: t('asmaUlHusna'), desc: t('asmaUlHusnaDesc') || 'The 99 Names of Allah' },
             { nav: 'quiz', icon: QuizIcon({ className: 'w-5 h-5' }), title: t('islamicQuiz'), desc: t('testYourKnowledge') || 'Test your Islamic knowledge.' },
+            { nav: 'library', icon: BookOpenIcon({ className: 'w-5 h-5' }), title: t('library') || 'Library', desc: t('libraryDesc') || 'Books, articles, audio lectures and videos from IslamHouse.' },
         ]},
         { title: t('sectionPractice') || 'Practice', items: [
             { nav: 'bookmarks', icon: BookmarkIcon({ className: 'w-5 h-5' }), title: t('bookmarks') || 'Bookmarks', desc: t('bookmarksTab') || 'View your saved verses.' },

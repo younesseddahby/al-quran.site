@@ -1,5 +1,6 @@
 import { renderQuranHub } from './components/QuranHub.js';
 import { renderHadithViewer } from './components/HadithViewer.js';
+import { renderLibrary } from './components/Library.js';
 import { renderAdhanTimes } from './components/AdhanTimes.js';
 import { renderSettingsPage, resetSettingsPageState } from './components/SettingsPage.js';
 import { renderHomePage } from './components/HomePage.js';
@@ -310,6 +311,7 @@ const App = (rootElement) => {
             case 'home': currentContentCleanup = renderHomePage(mainContent, props); break;
             case 'quran': currentContentCleanup = renderQuranHub(mainContent, CACHE, props); break;
             case 'hadith': renderHadithViewer(mainContent, { ...props, jumpToHadith: state.hadithConfig }); state.hadithConfig = null; break;
+            case 'library': renderLibrary(mainContent, props); break;
             case 'hisn': renderHisnMuslim(mainContent, props); break;
             case 'tasbih': renderTasbih(mainContent, props); break;
             case 'seerah': renderSeerah(mainContent, props); break;
