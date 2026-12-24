@@ -2,8 +2,9 @@ import { renderQuranHub } from './components/QuranHub.js';
 import { renderSettingsPage, resetSettingsPageState } from './components/SettingsPage.js';
 import { renderHomePage } from './components/HomePage.js';
 // Heavy tabs are code-split: loaded on first visit, not with the reader.
-const lazyTab = (load, name) => async (container, props) => {
-    container.innerHTML = '<div class="flex justify-center py-20"><div class="w-8 h-8 border-2 border-theme-500 border-t-transparent rounded-full animate-spin"></div></div>';
+const lazyTab = (load, name, labelKey) => async (container, props) => {
+    const label = labelKey ? t(labelKey) : t('loading');
+    container.innerHTML = `<div class="max-w-3xl mx-auto py-10" role="status" aria-label="${label}"><p class="text-sm font-bold text-slate-600 mb-4">${label}</p><div class="space-y-3">${'<div class="h-16 rounded-2xl border border-[#e4e7ec] bg-slate-50 animate-pulse"></div>'.repeat(4)}</div></div>`;
     let mod;
     try { mod = await load(); } catch (e) {
         if (container.isConnected) container.innerHTML = '<div class="py-20 text-center"><p class="text-slate-600 font-medium mb-4">This section failed to load. Check your connection.</p><button class="px-5 min-h-[44px] btn-primary rounded-xl font-bold" onclick="location.reload()">Retry</button></div>';
@@ -13,18 +14,18 @@ const lazyTab = (load, name) => async (container, props) => {
     container.innerHTML = '';
     return mod[name](container, props);
 };
-const renderHadithViewer = lazyTab(() => import('./components/HadithViewer.js'), 'renderHadithViewer');
-const renderLibrary = lazyTab(() => import('./components/Library.js'), 'renderLibrary');
-const renderAdhanTimes = lazyTab(() => import('./components/AdhanTimes.js'), 'renderAdhanTimes');
-const renderHisnMuslim = lazyTab(() => import('./components/HisnMuslim.js'), 'renderHisnMuslim');
-const renderTasbih = lazyTab(() => import('./components/Tasbih.js'), 'renderTasbih');
-const renderSeerah = lazyTab(() => import('./components/Seerah.js'), 'renderSeerah');
-const renderBookmarks = lazyTab(() => import('./components/Bookmarks.js'), 'renderBookmarks');
-const renderQuiz = lazyTab(() => import('./components/Quiz.js'), 'renderQuiz');
-const renderProphetStories = lazyTab(() => import('./components/ProphetStories.js'), 'renderProphetStories');
-const renderSahabaStories = lazyTab(() => import('./components/SahabaStories.js'), 'renderSahabaStories');
-const renderAsmaUlHusna = lazyTab(() => import('./components/AsmaUlHusna.js'), 'renderAsmaUlHusna');
-const renderQiblaFinder = lazyTab(() => import('./components/QiblaFinder.js'), 'renderQiblaFinder');
+const renderHadithViewer = lazyTab(() => import('./components/HadithViewer.js'), 'renderHadithViewer', 'hadith');
+const renderLibrary = lazyTab(() => import('./components/Library.js'), 'renderLibrary', 'library');
+const renderAdhanTimes = lazyTab(() => import('./components/AdhanTimes.js'), 'renderAdhanTimes', 'prayerTimes');
+const renderHisnMuslim = lazyTab(() => import('./components/HisnMuslim.js'), 'renderHisnMuslim', 'hisnMuslim');
+const renderTasbih = lazyTab(() => import('./components/Tasbih.js'), 'renderTasbih', 'tasbih');
+const renderSeerah = lazyTab(() => import('./components/Seerah.js'), 'renderSeerah', 'prophetSeerah');
+const renderBookmarks = lazyTab(() => import('./components/Bookmarks.js'), 'renderBookmarks', 'bookmarks');
+const renderQuiz = lazyTab(() => import('./components/Quiz.js'), 'renderQuiz', 'islamicQuiz');
+const renderProphetStories = lazyTab(() => import('./components/ProphetStories.js'), 'renderProphetStories', 'prophetStories');
+const renderSahabaStories = lazyTab(() => import('./components/SahabaStories.js'), 'renderSahabaStories', 'sahabaStories');
+const renderAsmaUlHusna = lazyTab(() => import('./components/AsmaUlHusna.js'), 'renderAsmaUlHusna', 'asmaUlHusna');
+const renderQiblaFinder = lazyTab(() => import('./components/QiblaFinder.js'), 'renderQiblaFinder', 'qiblaFinder');
 import { 
     HomeIcon, QuranIcon, HadithIcon, PrayerIcon, SettingsIcon, ShieldIcon, BeadsIcon, 
     ArrowLeftIcon, ArrowRightIcon, BookOpenIcon, BookmarkIcon, QuizIcon, SparklesIcon, UsersIcon
@@ -149,7 +150,7 @@ const App = (rootElement) => {
                                 ${BackIcon({className: "w-5 h-5"})}
                             </button>
                         ` : ''}
-                        <h1 class="text-base md:text-lg font-bold text-[#101828] tracking-tight">Al Quran <span class="text-theme-700">Web</span></h1>
+                        <h1 dir="ltr" class="text-base md:text-lg font-bold text-[#101828] whitespace-nowrap">Al Quran <span class="text-theme-700">Web</span></h1>
                     </div>
                     <nav class="hidden lg:flex items-center gap-1 text-sm font-medium">
                          ${getTabs().map(tab => `
@@ -167,9 +168,10 @@ const App = (rootElement) => {
             </div>`;
         
         header.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { 
-            state.activeTab = b.dataset.tab; 
+            state.activeTab = b.dataset.tab;
             state.isReaderMode = false;
-            render(); 
+            CACHE.readerView = 'list';
+            render();
         }));
         header.querySelector('#header-back-btn')?.addEventListener('click', () => { 
             state.activeTab = 'home'; 
@@ -218,15 +220,37 @@ const App = (rootElement) => {
                     </button>`).join('')}
             </div>`;
         mobileNav.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { 
-            state.activeTab = b.dataset.tab; 
+            state.activeTab = b.dataset.tab;
             state.isReaderMode = false;
-            render(); 
+            CACHE.readerView = 'list';
+            render();
         }));
         mobileNavBuilt = true;
         lastNavLanguage = state.language;
     };
 
     let lastRenderedLanguage = state.language;
+
+    // One shared way to open the reader: sets EVERY navigation store
+    // (tab, hub mode, reader view, chrome mode, config) and forces a
+    // remount, so Continue Reading / AI / deep links can never land
+    // on a blank reader that nobody fetches data for.
+    const openReader = (surahNumber, ayahNumber = 1) => {
+        const num = parseInt(surahNumber, 10);
+        if (!num || num < 1 || num > 114) return;
+        state.activeTab = 'quran';
+        state.quranMode = 'read';
+        CACHE.hubMode = 'read';
+        CACHE.selectedSurah = { number: num };
+        CACHE.activeAyahForNav = ayahNumber || 1;
+        CACHE.readerView = 'reader';
+        if (CACHE.readerPageData && CACHE.readerPageData.number !== num) CACHE.readerPageData = null;
+        state.isReaderMode = true;
+        state.readerConfig = { surah: { number: num }, ayah: ayahNumber || 1 };
+        state.isAIModalOpen = false;
+        lastRenderedTab = null;
+        render();
+    };
 
     const renderContent = () => {
         const langChanged = lastRenderedLanguage !== state.language;
@@ -246,7 +270,7 @@ const App = (rootElement) => {
                 // If we are already in the correct mode (reader vs list), skip.
                 // The reader topbar only exists in reader view.
                 const isCurrentlyReader = !!mainContent.querySelector('#reader-topbar');
-                if (isCurrentlyReader === state.isReaderMode) return;
+                if (isCurrentlyReader === state.isReaderMode && !(CACHE.readerView === 'reader' && !isCurrentlyReader)) return;
             } else {
                 return;
             }
@@ -254,9 +278,9 @@ const App = (rootElement) => {
 
         if (currentContentCleanup) currentContentCleanup();
         mainContent.innerHTML = '';
-        mainContent.className = state.isReaderMode && state.activeTab === 'quran' 
-            ? 'w-full px-0 py-0 pb-24' 
-            : 'w-full px-3 sm:px-6 lg:px-10 xl:px-12 py-4 md:py-6 pb-24 md:pb-8';
+        mainContent.className = state.isReaderMode && state.activeTab === 'quran'
+            ? 'w-full px-0 py-0 pb-24'
+            : 'w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-10 xl:px-12 py-4 md:py-6 pb-28';
         
         lastRenderedLanguage = state.language;
         lastRenderedTab = state.activeTab;
@@ -264,7 +288,7 @@ const App = (rootElement) => {
         const props = {
             ...state,
             setActiveTab: (t) => { state.activeTab = t; render(); },
-            setQuranMode: (m) => { state.quranMode = m; },
+            setQuranMode: (m) => { state.quranMode = m; CACHE.hubMode = m; if (m === 'listen') { CACHE.readerView = 'list'; state.isReaderMode = false; } },
             setHadithMode: (cfg) => {
                 state.activeTab = 'hadith';
                 state.hadithConfig = cfg;
@@ -275,15 +299,7 @@ const App = (rootElement) => {
             setArabicFont: (f) => { state.arabicFont = f; applyStyles(); localStorage.setItem('arabicFont', f); render(); },
             setFontSize: (s) => { state.fontSize = s; applyStyles(); localStorage.setItem('fontSize', s); render(); },
             setReaderDisplayMode: (m) => { state.readerDisplayMode = m; localStorage.setItem('readerDisplayMode', m); render(); },
-            navigateTo: ({ surahNumber, ayahNumber }) => {
-                state.activeTab = 'quran';
-                state.quranMode = 'read';
-                CACHE.selectedSurah = { number: surahNumber };
-                CACHE.activeAyahForNav = ayahNumber;
-                CACHE.readerView = 'reader';
-                state.isAIModalOpen = false;
-                render();
-            },
+            navigateTo: ({ surahNumber, ayahNumber }) => openReader(surahNumber, ayahNumber),
             toggleBookmark: (type, item) => {
                 const bookmarks = { ...state.bookmarks };
                 if (!bookmarks[type]) bookmarks[type] = [];
@@ -346,8 +362,13 @@ const App = (rootElement) => {
         overlay.className = "fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6";
         overlay.innerHTML = `
             <div class="absolute inset-0 bg-slate-950/50" id="ai-modal-backdrop"></div>
-            <div class="relative w-full max-w-2xl bg-white rounded-2xl border border-[#e4e7ec] overflow-hidden flex flex-col h-[85vh]">
-                <div id="ai-modal-content" class="flex-1 overflow-hidden"></div>
+            <div class="relative w-full max-w-2xl bg-white rounded-2xl border border-[#e4e7ec] overflow-hidden flex flex-col h-[85dvh]">
+                <div id="ai-modal-content" class="flex-1 overflow-hidden">
+                    <div class="h-full flex flex-col items-center justify-center gap-4 p-8" role="status">
+                        <div class="w-8 h-8 border-2 border-theme-500 border-t-transparent rounded-full animate-spin"></div>
+                        <p class="text-sm font-bold text-slate-600">${t('loading')}</p>
+                    </div>
+                </div>
             </div>
         `;
 
@@ -360,16 +381,10 @@ const App = (rootElement) => {
                 state.isAIModalOpen = false;
                 render();
             },
-            navigateTo: (nav) => {
-                state.activeTab = 'quran';
-                state.quranMode = 'read';
-                CACHE.selectedSurah = { number: nav.surahNumber };
-                CACHE.activeAyahForNav = nav.ayahNumber;
-                CACHE.readerView = 'reader';
-                state.isAIModalOpen = false;
-                render();
-            }
-        }));
+            navigateTo: (nav) => openReader(nav.surahNumber, nav.ayahNumber)
+        })).catch(() => {
+            if (content.isConnected) content.innerHTML = `<div class="h-full flex flex-col items-center justify-center gap-4 p-8 text-center"><p class="text-sm font-bold text-slate-700">${t('sectionLoadError')}</p><button type="button" class="btn-primary px-5 min-h-[44px] rounded-xl font-bold" onclick="location.reload()">${t('retry')}</button></div>`;
+        });
 
         overlay.querySelector('#ai-modal-backdrop').onclick = () => {
             state.isAIModalOpen = false;
@@ -392,7 +407,8 @@ const App = (rootElement) => {
         const btn = document.createElement('button');
         btn.id = 'floating-ai-btn';
         btn.setAttribute('aria-label', t('aiAssistant') || 'AI assistant');
-        btn.className = "btn-primary fixed bottom-20 right-4 lg:bottom-8 lg:right-8 w-14 h-14 rounded-2xl flex items-center justify-center z-50 transition-colors";
+        btn.className = "btn-primary fixed bottom-20 end-4 lg:bottom-8 lg:end-8 w-14 h-14 rounded-2xl flex items-center justify-center z-50 transition-colors";
+        btn.title = t('aiAssistant') || 'AI assistant';
         btn.innerHTML = `
             ${SparklesIcon({className: "w-7 h-7"})}
         `;
@@ -517,9 +533,10 @@ const App = (rootElement) => {
         setMeta('meta[name="twitter:url"]', 'content', canonical);
     };
 
+    let applyingRoute = false;
     const render = () => {
         renderHeader(); renderMobileNav(); renderContent(); renderFloatingAI(); renderAIModal();
-        updateUrl();
+        if (!applyingRoute) updateUrl();
         updateMetadata();
     };
 
@@ -533,7 +550,13 @@ const App = (rootElement) => {
         }
 
         if (window.location.pathname !== path) {
-            window.history.pushState({ tab: state.activeTab }, path);
+            window.history.pushState({
+                tab: state.activeTab,
+                hubMode: CACHE.hubMode,
+                readerView: CACHE.readerView,
+                surah: CACHE.selectedSurah?.number || null,
+                ayah: CACHE.activeAyahForNav || 1,
+            }, '', path);
         }
     };
 
@@ -552,8 +575,12 @@ const App = (rootElement) => {
             if (surahNum) {
                 state.activeTab = 'quran';
                 state.quranMode = 'read';
+                CACHE.hubMode = 'read';
                 CACHE.selectedSurah = { number: surahNum };
+                CACHE.activeAyahForNav = parseInt(parts[2]) || 1;
                 CACHE.readerView = 'reader';
+                state.isReaderMode = true;
+                state.readerConfig = { surah: { number: surahNum }, ayah: CACHE.activeAyahForNav };
             }
         } else if (parts[0] === 'juz' && parts[1]) {
             const juzNum = parseInt(parts[1]);
@@ -573,14 +600,34 @@ const App = (rootElement) => {
     };
 
     window.addEventListener('popstate', (e) => {
-        if (e.state && e.state.tab) {
-            state.activeTab = e.state.tab;
-            state.isReaderMode = false;
-            render();
-        } else {
-            handleInitialRouting();
-            render();
-        }
+        applyingRoute = true;
+        try {
+            if (e.state && e.state.tab) {
+                state.activeTab = e.state.tab;
+                CACHE.hubMode = e.state.hubMode || CACHE.hubMode;
+                if (e.state.tab === 'quran' && e.state.readerView === 'reader' && e.state.surah) {
+                    CACHE.selectedSurah = { number: e.state.surah };
+                    CACHE.activeAyahForNav = e.state.ayah || 1;
+                    CACHE.readerView = 'reader';
+                    if (CACHE.readerPageData && CACHE.readerPageData.number !== e.state.surah) CACHE.readerPageData = null;
+                    state.isReaderMode = true;
+                    state.readerConfig = { surah: { number: e.state.surah }, ayah: e.state.ayah || 1 };
+                } else {
+                    CACHE.readerView = 'list';
+                    state.isReaderMode = false;
+                    state.readerConfig = null;
+                }
+                lastRenderedTab = null;
+                render();
+            } else {
+                state.isReaderMode = false;
+                state.readerConfig = null;
+                CACHE.readerView = 'list';
+                handleInitialRouting();
+                lastRenderedTab = null;
+                render();
+            }
+        } finally { applyingRoute = false; }
     });
 
     initI18n(state.language);

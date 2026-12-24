@@ -204,7 +204,7 @@ input:focus, select:focus, textarea:focus { outline-color: var(--b-royal); }
    sticky under the reader toolbar, own scroll. */
 @media (min-width: 900px) {
   .reader-columns {
-    display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+    display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 22vw, 360px);
     align-items: start; padding: 16px 24px 0; gap: 24px;
   }
   .reader-side-panel {
@@ -213,3 +213,8 @@ input:focus, select:focus, textarea:focus { outline-color: var(--b-royal); }
   }
   .reader-panel-toggle, .reader-panel-close { display: none; }
 }
+
+/* RTL: letter-spacing disconnects Arabic letter joining — kill it on
+   eyebrow/uppercase labels when the UI is Arabic. */
+[dir="rtl"] .uppercase, [dir="rtl"] [class*="tracking-"] { letter-spacing: 0 !important; }
+.bidi-isolate { unicode-bidi: isolate; }

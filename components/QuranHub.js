@@ -37,6 +37,8 @@ export const renderQuranHub = (container, cache, props) => {
                     if (mode !== newMode) {
                         mode = newMode;
                         cache.hubMode = mode;
+                        if (props.setQuranMode) props.setQuranMode(mode);
+                        if (mode === 'listen') cache.readerView = 'list';
                         updateView();
                     }
                 });
@@ -52,7 +54,7 @@ export const renderQuranHub = (container, cache, props) => {
 
         // Update Toggle visibility
         const toggleWrap = container.querySelector('#quran-mode-toggle-wrap');
-        const isReaderView = cache.readerView === 'reader';
+        const isReaderView = cache.readerView === 'reader' && mode === 'read';
         if (toggleWrap) {
             if (isReaderView) toggleWrap.classList.add('hidden');
             else toggleWrap.classList.remove('hidden');

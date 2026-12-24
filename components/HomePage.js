@@ -14,7 +14,7 @@ const getGreeting = () => {
 };
 
 const getHijriDate = async () => {
-    const CACHE_KEY = 'hijri_date';
+    const CACHE_KEY = `hijri_date_${getCurrentLanguage()}`;
     const cachedData = localStorage.getItem(CACHE_KEY);
     const now = new Date();
     const today = now.toISOString().split('T')[0];
@@ -218,11 +218,12 @@ const renderGreeting = (container) => {
     const now = new Date();
     const block = document.createElement('div');
     block.className = 'islamic-hero border border-[#e4e7ec] rounded-2xl px-5 py-8 md:py-12 text-center overflow-hidden';
+    const lastRead = getLastRead();
     block.innerHTML = `
-        <p dir="rtl" class="font-amiri text-4xl md:text-6xl leading-relaxed text-theme-700">ٱقْرَأْ بِٱسْمِ رَبِّكَ</p>
-        <h1 class="text-3xl md:text-5xl font-bold text-[#101828] tracking-tight mt-3">Read. Listen. Reflect.</h1>
-        <p class="text-sm md:text-base text-slate-600 font-medium mt-3">${getGreeting()} · ${now.toLocaleDateString(getCurrentLanguage(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · <span id="hijri-date">...</span></p>
-        <button type="button" data-nav="quran" class="btn-primary mt-6 px-6 min-h-[44px] rounded-full text-sm font-bold">${t('continueReading')}</button>
+        <p dir="rtl" class="font-amiri text-4xl md:text-6xl leading-[1.9] text-theme-700">ٱقْرَأْ بِٱسْمِ رَبِّكَ</p>
+        <h1 class="text-3xl md:text-5xl font-bold text-[#101828] tracking-tight mt-3">${t('welcomeMessage')}</h1>
+        <p class="text-sm md:text-base text-slate-600 font-medium mt-3"><bdi>${getGreeting()}</bdi> · <bdi>${now.toLocaleDateString(getCurrentLanguage(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</bdi> · <bdi id="hijri-date">...</bdi></p>
+        <button type="button" data-nav="quran" ${lastRead ? `data-surah="${lastRead.surah}" data-ayah="${lastRead.ayah}"` : 'data-sub-nav="read"'} class="btn-primary mt-6 px-6 min-h-[44px] rounded-full text-sm font-bold">${lastRead ? t('continueReading') : t('startReading')}</button>
     `;
     container.appendChild(block);
 };
@@ -295,7 +296,7 @@ const renderContinueReading = (container) => {
         <div class="min-w-0 flex-1">
             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${t('continueReading')}</p>
             <p class="font-bold text-sm text-slate-900 truncate mt-0.5">${escapeHtml(lastRead.surahName || '')}</p>
-            <p class="text-xs text-slate-500 mt-0.5">${lastRead.ayah}${lastRead.totalAyahs ? ` / ${lastRead.totalAyahs}` : ''}</p>
+            <p class="text-xs text-slate-600 mt-0.5"><bdi dir="ltr">${lastRead.ayah}${lastRead.totalAyahs ? ` / ${lastRead.totalAyahs}` : ''}</bdi></p>
         </div>
         ${ChevronRightIcon({ className: 'w-5 h-5 text-slate-400 shrink-0' })}
     `;
@@ -314,7 +315,7 @@ const renderDailyVerse = (container) => {
         <p id="daily-ayah-text" class="text-base leading-relaxed text-slate-600 mt-3">...</p>
         <p id="daily-ayah-ref" class="text-xs text-slate-500 font-medium mt-3"></p>
         <p id="daily-ayah-attribution" class="text-[11px] text-slate-500 mt-1"></p>
-        <button type="button" id="daily-ayah-share" class="mt-4 px-4 min-h-[44px] bg-white border border-[#e4e7ec] rounded-full text-[12px] font-bold text-slate-600">Share</button>
+        <button type="button" id="daily-ayah-share" class="mt-4 px-4 min-h-[44px] bg-white border border-[#e4e7ec] rounded-full text-[12px] font-bold text-slate-600">${t('share')}</button>
     `;
     container.appendChild(card);
     return card;
@@ -325,11 +326,11 @@ const renderDailyHadith = (container) => {
     card.id = 'daily-hadith-widget';
     card.className = 'arch-card block bg-white border border-[#e4e7ec] px-5 pb-6 pt-10 md:px-8 md:pt-14 text-center';
     card.innerHTML = `
-        <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-theme-700 mb-3">Hadith of the Day</p>
+        <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-theme-700 mb-3">${t('hadithOfTheDay')}</p>
         <p id="daily-hadith-text" class="text-base leading-relaxed text-[#101828]">...</p>
         <p id="daily-hadith-ref" class="text-xs text-slate-500 font-medium mt-3"></p>
-        <p class="text-[11px] text-slate-500 mt-1">Source: HadeethEnc.com</p>
-        <button type="button" id="daily-hadith-share" class="mt-4 px-4 min-h-[44px] bg-white border border-[#e4e7ec] rounded-full text-[12px] font-bold text-slate-600">Share</button>
+        <p class="text-[12px] text-slate-600 mt-1"><bdi dir="ltr">Source: HadeethEnc.com</bdi></p>
+        <button type="button" id="daily-hadith-share" class="mt-4 px-4 min-h-[44px] bg-white border border-[#e4e7ec] rounded-full text-[12px] font-bold text-slate-600">${t('share')}</button>
     `;
     container.appendChild(card);
     return card;

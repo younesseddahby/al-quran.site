@@ -304,7 +304,7 @@ export const renderAdhanTimes = (container, props = {}) => {
 
         contentContainer.innerHTML = '';
         if (state.loading) {
-            contentContainer.appendChild(createSpinner(t('loading')));
+            contentContainer.innerHTML = `<div class="max-w-2xl mx-auto py-6" role="status"><p class="text-sm font-bold text-slate-600 mb-4">${t('loading')}</p><div class="space-y-3">${'<div class="h-16 rounded-2xl border border-[#e4e7ec] bg-slate-50 animate-pulse"></div>'.repeat(5)}</div></div>`;
         } else if (state.error) {
             contentContainer.appendChild(renderErrorState(state.error, () => state.isAutoLocation ? detectLocation() : fetchPrayerTimes(state.location)));
         } else if (state.prayerTimes) {

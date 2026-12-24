@@ -61,6 +61,7 @@ export const renderQuranReader = (container, cache, props) => {
         loading: false,
         processing: false, // New state to handle heavy rendering
         activeAyah: cache.activeAyahForNav || 1,
+        ayahTouched: (cache.activeAyahForNav || 1) > 1,
         isJumpModal: false,
         jumpTab: 'surah',
         listTab: 'surah',
@@ -102,6 +103,7 @@ export const renderQuranReader = (container, cache, props) => {
         cache.isSettingsModalOpen = state.isSettingsModal;
     };
     const surahsHeading = () => ({ ar: 'السور', fr: 'Sourates', es: 'Suras' }[getCurrentLanguage()] || 'Surahs');
+    const revelationLabel = (type) => type === 'Meccan' ? t('meccan') : type === 'Medinan' ? t('medinan') : (type || '');
     // Visible side section BESIDE the reading column (in normal page flow,
     // never a hidden drawer): always shown on desktop, collapsible in-flow
     // section under the toolbar on mobile.
@@ -128,7 +130,7 @@ export const renderQuranReader = (container, cache, props) => {
                     : state.surahs.map(surah => `<button type="button" data-panel-surah="${surah.number}" data-search="${escapeHtml((surah.englishName + ' ' + surah.name + ' ' + surah.number).toLowerCase())}" class="reader-side-panel-item ${surah.number === currentSurah ? 'current' : ''}" ${surah.number === currentSurah ? 'aria-current="true"' : ''}>
                         <span class="diamond-badge" aria-hidden="true"><span>${surah.number}</span></span>
                         <span class="min-w-0 flex-1"><span class="block text-sm font-bold text-slate-800 truncate">${escapeHtml(surah.englishName)}</span>
-                        <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">${escapeHtml(surah.revelationType || '')} · ${surah.numberOfAyahs} ${t('ayahs')}</span></span>
+                        <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">${escapeHtml(revelationLabel(surah.revelationType))} · <bdi>${surah.numberOfAyahs}</bdi> ${t('ayahs')}</span></span>
                         <span class="font-amiri text-lg text-slate-800 shrink-0">${escapeHtml(surah.name)}</span>
                       </button>`).join('')}
             </div>
@@ -466,6 +468,7 @@ export const renderQuranReader = (container, cache, props) => {
             return;
         }
 
+        if (ayah <= 1) window.scrollTo({ top: 0 });
         setState({ loading: true, view: 'reader', error: null, activeAyah: ayah, pageData: null });
         
         try {
@@ -498,8 +501,21 @@ export const renderQuranReader = (container, cache, props) => {
             const surah = state.surahs.find(s => s.number === num) || dataAr.data;
             const meta = quranEncMeta(translationKey, list);
 
+            // The API prefixes the basmala to ayah 1 of every surah except
+            // 1 and 9; the reader already shows it as a header line, so
+            // strip the prefix (first 4 tokens, harakat-insensitive) to
+            // avoid showing it twice. Surah 1 ayah 1 IS the basmala and
+            // 27:30 keeps its internal basmala (only i===0 is touched).
+            const stripBasmala = (text) => {
+                const norm = (w) => w.replace(/[\u064B-\u0652\u0670]/g, '').replace(/ٱ/g, 'ا');
+                const words = String(text || '').trim().split(/\s+/);
+                const expected = ['بسم', 'الله', 'الرحمن', 'الرحيم'];
+                if (words.length > 4 && expected.every((w, i) => norm(words[i]) === w)) return words.slice(4).join(' ');
+                return text;
+            };
             const combinedAyahs = dataAr.data.ayahs.map((a, i) => ({
                 ...a,
+                text: (i === 0 && num !== 1 && num !== 9) ? stripBasmala(a.text) : a.text,
                 // QuranEnc text is shown in full, exactly as published.
                 translation: encAyahs ? encAyahs[i].translation : null,
                 footnotes: encAyahs ? (encAyahs[i].footnotes || '') : ''
@@ -526,9 +542,10 @@ export const renderQuranReader = (container, cache, props) => {
                 error: null
             });
 
-            // Heavy rendering optimization: yield to main thread
+            // Heavy rendering optimization: yield to main thread.
+            // Ayah 1 opens at the top; only deep links scroll to an ayah.
             requestAnimationFrame(() => {
-                renderAyahsBatch(combinedAyahs, ayah);
+                renderAyahsBatch(combinedAyahs, ayah > 1 ? ayah : null);
             });
             
         } catch (e) { 
@@ -550,6 +567,12 @@ export const renderQuranReader = (container, cache, props) => {
         const lang = getCurrentLanguage();
         const displayMode = state.displayMode || 'both';
         const isArabicOnly = lang === 'ar';
+        const arabicOnlyMode = displayMode === 'arabic' || (isArabicOnly && displayMode !== 'both' && displayMode !== 'translation');
+        // The Arabic font/size/RTL live on .quran-arabic-text. It must be
+        // present exactly in Arabic-only mode and restored when toggling
+        // back, or Uthmani glyphs fall back to a Latin font (tofu boxes).
+        container.classList.toggle('quran-arabic-text', arabicOnlyMode);
+        container.classList.toggle('space-y-1', !arabicOnlyMode);
 
         // If we already have ayahs and we're not in a fresh processing state, don't re-render
         if (container.querySelectorAll('.ayah-item').length > 0 && !state.processing) {
@@ -567,10 +590,10 @@ export const renderQuranReader = (container, cache, props) => {
             const batch = ayahs.slice(index, index + batchSize);
             
             let html = '';
-            if (displayMode === 'arabic' || (isArabicOnly && displayMode !== 'both' && displayMode !== 'translation')) {
+            if (arabicOnlyMode) {
                 // Arabic-only display: flowing inline ayahs
                 html = batch.map((a, i) => `
-                    <span class="ayah-item ayah-span cursor-pointer hover:text-theme-600 transition-colors inline ${state.activeAyah == a.numberInSurah ? 'active-ayah-span' : ''}" 
+                    <span class="ayah-item ayah-span cursor-pointer hover:text-theme-600 transition-colors inline ${state.ayahTouched && state.activeAyah == a.numberInSurah ? 'active-ayah-span' : ''}" 
                           style="animation-delay: ${i * 30}ms"
                           data-num="${a.numberInSurah}" 
                           data-ayah-number="${a.numberInSurah}">
@@ -588,13 +611,11 @@ export const renderQuranReader = (container, cache, props) => {
                     </span>`).join(' ');
             } else {
                 // Block style for translations
-                container.classList.remove('quran-arabic-text');
-                container.classList.add('space-y-1');
-                
+
                 html = batch.map((a, i) => {
                     const isBookmarked = (props.bookmarks?.quran || []).some(b => b.id === `${state.pageData.number}:${a.numberInSurah}`);
                     return `
-                    <div class="ayah-item group p-0 md:p-0.5 rounded-md border border-transparent hover:border-theme-500/20 hover:bg-theme-50/30 transition-colors cursor-pointer ${state.activeAyah == a.numberInSurah ? 'bg-theme-50 border-theme-500/30' : ''}" 
+                    <div class="ayah-item group p-0 md:p-0.5 rounded-md border border-transparent hover:border-theme-500/20 hover:bg-theme-50/30 transition-colors cursor-pointer ${state.ayahTouched && state.activeAyah == a.numberInSurah ? 'bg-theme-50 border-theme-500/30' : ''}" 
                          style="animation-delay: ${i * 30}ms"
                          data-num="${a.numberInSurah}" 
                          data-ayah-number="${a.numberInSurah}">
@@ -607,7 +628,7 @@ export const renderQuranReader = (container, cache, props) => {
                                 <button aria-label="Play ayah ${a.numberInSurah}" class="play-ayah-btn min-w-[44px] min-h-[44px] flex items-center justify-center rounded-md hover:bg-theme-100 text-slate-500 hover:text-theme-600 transition-colors text-sm" data-surah="${state.pageData.number}" data-ayah="${a.numberInSurah}">▶</button>
                             </div>
                             ${displayMode !== 'translation' ? `
-                                <p class="quran-arabic-text text-right text-xl md:text-2xl leading-[1.9] text-slate-800">${a.text}</p>
+                                <p dir="rtl" class="quran-arabic-text text-right leading-[1.9] text-slate-800">${a.text}</p>
                             ` : ''}
                         </div>
                         ${displayMode !== 'arabic' ? `
@@ -680,7 +701,7 @@ export const renderQuranReader = (container, cache, props) => {
 
             const jumpTrigger = contentArea.querySelector('#jump-trigger');
             if (jumpTrigger) {
-                jumpTrigger.innerHTML = `${state.pageData.number}:${num}`;
+                jumpTrigger.innerHTML = `${t('jump')} · <bdi dir="ltr">${state.pageData.number}:${num}</bdi>`;
             }
         } else if (retryCount < 10) {
             // If element not found, retry after a short delay (useful during batch rendering)
@@ -717,19 +738,19 @@ export const renderQuranReader = (container, cache, props) => {
         contentArea.innerHTML = `
             <div class="w-full py-6 md:py-10">
                 ${continueReadingHtml}
-                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                <div class="flex flex-col md:flex-row items-start md:items-center gap-4 mb-6">
                     <div class="flex items-center gap-4">
                         <div>
                             <h1 class="text-2xl md:text-3xl font-bold font-display text-slate-900 mb-2 tracking-tight">${t('read')}</h1>
                             <p class="text-slate-600 text-sm md:text-base font-medium">${t('exploreQuranDescription') || 'Explore the divine message of the Holy Quran'}</p>
                         </div>
                     </div>
-                    <div class="relative w-full max-w-md group">
-                        <div class="absolute inset-y-0 left-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-theme-500 transition-colors">
+                    <div class="relative w-full md:w-96 md:ms-auto group">
+                        <div class="absolute inset-y-0 start-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-theme-500 transition-colors">
                             ${SearchIcon({className: "w-5 h-5"})}
                         </div>
-                        <input id="surah-search" type="text" value="${state.listTab === 'verses' ? state.verseSearchQuery : state.searchQuery}" placeholder="${searchPlaceholder}" class="w-full pl-12 pr-5 py-3.5 bg-white rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-theme-500/20 focus:border-theme-500 transition-colors shadow-sm placeholder:text-slate-500 font-medium">
-                        <div id="verse-search-spinner" class="absolute right-4 top-1/2 -translate-y-1/2 ${state.searchingVerses ? '' : 'hidden'}">
+                        <input id="surah-search" type="text" value="${state.listTab === 'verses' ? state.verseSearchQuery : state.searchQuery}" placeholder="${searchPlaceholder}" class="w-full ps-12 pe-5 py-3.5 bg-white rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-theme-500/20 focus:border-theme-500 transition-colors placeholder:text-slate-500 font-medium">
+                        <div id="verse-search-spinner" class="absolute end-4 top-1/2 -translate-y-1/2 ${state.searchingVerses ? '' : 'hidden'}">
                             <div class="w-5 h-5 border-2 border-theme-500 border-t-transparent rounded-full animate-spin"></div>
                         </div>
                     </div>
@@ -750,7 +771,7 @@ export const renderQuranReader = (container, cache, props) => {
                                     <div class="diamond-badge" aria-hidden="true"><span>${s.number}</span></div>
                                     <div class="min-w-0">
                                         <h3 class="font-bold text-sm md:text-base text-slate-800 group-hover:text-theme-600 transition-colors truncate tracking-tight">${s.englishName}</h3>
-                                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mt-0.5">${s.revelationType} · ${s.numberOfAyahs} ${t('ayahs')}</p>
+                                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mt-0.5">${revelationLabel(s.revelationType)} · <bdi>${s.numberOfAyahs}</bdi> ${t('ayahs')}</p>
                                     </div>
                                 </div>
                                 <p class="font-amiri text-lg text-slate-800 leading-none group-hover:text-theme-600 transition-colors shrink-0">${s.name}</p>
@@ -852,7 +873,15 @@ export const renderQuranReader = (container, cache, props) => {
             return;
         }
 
-        if (!state.pageData) return;
+        if (!state.pageData) {
+            // Never a silent blank: show loading and fetch the surah we
+            // were asked to open (Continue Reading / deep link path).
+            contentArea.innerHTML = `<div class="reader-layout"><div class="reader-columns"><div class="reader-pane flex h-[70vh] flex-col items-center justify-center gap-4">${createSpinner(t('loadingPage')).outerHTML}<p class="text-sm font-bold text-slate-600">${t('loadingPage')}</p></div>${sidePanelHtml(state.selectedSurah?.number)}</div></div>`;
+            bindSidePanel(contentArea);
+            const num = state.selectedSurah?.number;
+            if (num && !state.loading) fetchPage(num, state.activeAyah || 1);
+            return;
+        }
         
         const s = state.pageData;
 
@@ -861,7 +890,7 @@ export const renderQuranReader = (container, cache, props) => {
         if (contentArea.dataset.surahId == s.number && contentArea.dataset.translationKey === (s.translationKey || '') && contentArea.querySelector('#reader-topbar')) {
             const jumpTrigger = contentArea.querySelector('#jump-trigger');
             if (jumpTrigger) {
-                jumpTrigger.innerHTML = `${t('surah')} ${s.number} • ${t('ayah')} ${state.activeAyah}`;
+                jumpTrigger.innerHTML = `${t('jump')} · <bdi dir="ltr">${s.number}:${state.activeAyah}</bdi>`;
             }
             
             // Remove spinner if processing is done
@@ -882,7 +911,7 @@ export const renderQuranReader = (container, cache, props) => {
         contentArea.innerHTML = `
             <div class="reader-layout">
             <div id="reader-topbar" class="sticky top-0 z-[60] bg-white border-b border-[#e4e7ec]">
-                <div class="absolute bottom-0 left-0 h-0.5 bg-theme-600" id="reader-progress" style="width: ${percentageRead}%"></div>
+                <div class="absolute bottom-0 start-0 h-[3px] bg-theme-600 rounded-full" id="reader-progress" role="progressbar" aria-label="${t('surah')} ${s.number}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(percentageRead)}" style="width: ${percentageRead}%"></div>
                 <div class="flex items-center gap-1 px-2 md:px-4 min-h-14 md:min-h-16">
                     <button type="button" id="reader-back" aria-label="${t('back')}" class="min-w-[44px] min-h-[44px] rounded-xl hover:bg-slate-100 text-slate-600 flex items-center justify-center border border-slate-200 shrink-0">
                         ${BackIcon({className: "w-5 h-5"})}
@@ -891,15 +920,14 @@ export const renderQuranReader = (container, cache, props) => {
                     <div class="min-w-0 flex-1 px-1">
                         <div class="flex items-center gap-2 min-w-0">
                             <h2 class="font-amiri text-xl md:text-2xl font-bold leading-none text-slate-900 truncate">${s.name}</h2>
-                            <button type="button" id="jump-trigger" aria-label="Jump to surah, juz or ayah" class="btn-primary px-3 min-h-[44px] rounded-full font-bold text-[11px] uppercase tracking-widest shrink-0">${s.number}:${state.activeAyah}</button>
+                            <button type="button" id="jump-trigger" aria-label="${t('jumpTo')}" title="${t('jumpTo')}" class="btn-primary px-3 min-h-[44px] rounded-full font-bold text-[12px] shrink-0">${t('jump')} · <bdi dir="ltr">${s.number}:${state.activeAyah}</bdi></button>
                         </div>
-                        <p class="text-[11px] text-slate-500 uppercase tracking-wider font-bold truncate">${s.englishName} · ${s.revelationType} · ${s.numberOfAyahs} ${t('ayahs')}</p>
+                        <p class="text-[12px] text-slate-600 uppercase tracking-wider font-bold truncate"><bdi>${s.englishName}</bdi> · ${revelationLabel(s.revelationType)} · <bdi>${s.numberOfAyahs}</bdi> ${t('ayahs')}</p>
                     </div>
-                    <button type="button" id="settings-trigger" aria-label="Reader settings" class="min-w-[44px] min-h-[44px] rounded-xl hover:bg-slate-100 text-slate-600 flex items-center justify-center border border-slate-200 shrink-0">
-                        ${SettingsIcon({className: "w-5 h-5"})}
+                    <button type="button" id="settings-trigger" aria-label="${t('readerSettings')}" title="${t('readerSettings')}" class="min-h-[44px] px-3 rounded-xl hover:bg-slate-100 text-slate-700 flex items-center gap-2 border border-slate-200 shrink-0 text-[12px] font-bold">
+                        ${SettingsIcon({className: "w-5 h-5"})} <span class="hidden sm:inline">${t('readerSettings')}</span>
                     </button>
                 </div>
-                ${s.attribution ? `<p class="px-4 pb-2 text-[11px] text-slate-500 truncate">${escapeHtml(s.attribution)}</p>` : ''}
             </div>
 
             <div class="reader-columns">
@@ -913,7 +941,7 @@ export const renderQuranReader = (container, cache, props) => {
                         ${state.processing ? '<div class="processing-spinner-wrap flex justify-center py-20">' + createSpinner(t('loading')).innerHTML + '</div>' : ''}
                     </div>
                     <div class="mt-10 md:mt-14 pt-8 text-center">
-                        ${s.attribution ? `<p class="text-[11px] text-slate-500 mb-4">${escapeHtml(s.attribution)}</p>` : ''}
+                        ${s.attribution ? `<p data-translation-attribution class="text-[12px] text-slate-600 mb-4" ${state.displayMode === 'arabic' ? 'hidden' : ''}><bdi dir="ltr">${escapeHtml(s.attribution)}</bdi></p>` : ''}
                         <div class="flex items-center justify-center gap-3 pb-2">
                             <button type="button" id="reader-footer-prev" class="px-4 min-h-[44px] bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 ${s.number === 1 ? 'opacity-40 cursor-not-allowed' : ''}" ${s.number === 1 ? 'disabled' : ''}>${t('prevSurah')}</button>
                             <button type="button" id="reader-footer-next" class="btn-primary px-4 min-h-[44px] rounded-xl text-sm font-bold ${s.number === 114 ? 'opacity-40 cursor-not-allowed' : ''}" ${s.number === 114 ? 'disabled' : ''}>${t('nextSurah')}</button>
@@ -977,9 +1005,10 @@ export const renderQuranReader = (container, cache, props) => {
                 } else {
                     item.classList.add('bg-theme-50', '', 'border-theme-500/30');
                 }
-                setModalState({ activeAyah: ayahNum, isTafsirModal: true });
+                state.ayahTouched = true;
+                setModalState({ activeAyah: ayahNum, isTafsirModal: true, activeTafsirAyah: { surah: s.number, ayah: ayahNum } });
                 const jumpTrigger = contentArea.querySelector('#jump-trigger');
-                if (jumpTrigger) jumpTrigger.innerHTML = `${s.number}:${ayahNum}`;
+                if (jumpTrigger) jumpTrigger.innerHTML = `${t('jump')} · <bdi dir="ltr">${s.number}:${ayahNum}</bdi>`;
                 fetchTafsir(s.number, ayahNum);
             }
         };
@@ -1007,6 +1036,7 @@ export const renderQuranReader = (container, cache, props) => {
 
             if (currentAyah !== state.activeAyah) {
                 state.activeAyah = currentAyah;
+                state.ayahTouched = true;
                 
                 // Save last read
                 localStorage.setItem('quran_last_read', JSON.stringify({
@@ -1018,7 +1048,7 @@ export const renderQuranReader = (container, cache, props) => {
 
                 const jumpTrigger = contentArea.querySelector('#jump-trigger');
                 if (jumpTrigger) {
-                    jumpTrigger.innerHTML = `${s.number}:${state.activeAyah}`;
+                    jumpTrigger.innerHTML = `${t('jump')} · <bdi dir="ltr">${s.number}:${state.activeAyah}</bdi>`;
                 }
                 const progressBar = contentArea.querySelector('#reader-progress');
                 const percentage = (state.activeAyah / s.numberOfAyahs) * 100;
@@ -1075,7 +1105,7 @@ export const renderQuranReader = (container, cache, props) => {
 
         modal.innerHTML = `
             <div class="absolute inset-0 bg-slate-950/80 pointer-events-auto" id="tafsir-backdrop"></div>
-            <div class="panel-content w-full max-w-2xl bg-white rounded-t-2xl border border-[#e4e7ec] p-8 md:p-12 pointer-events-auto max-h-[90vh] overflow-y-auto border-t border-slate-200 relative z-10">
+            <div class="panel-content w-full max-w-2xl bg-white rounded-t-2xl border border-[#e4e7ec] p-5 md:p-8 pointer-events-auto max-h-[92dvh] overflow-y-auto border-t border-slate-200 relative z-10">
                 <div class="w-16 h-1.5 bg-white/10 rounded-full mx-auto mb-10"></div>
                 
                 <div class="flex justify-between items-start mb-8">
@@ -1084,7 +1114,8 @@ export const renderQuranReader = (container, cache, props) => {
                         <p class="text-xs font-bold text-theme-600 uppercase tracking-widest">${surahName} • ${t('ayah')} ${ayahNum}</p>
                     </div>
                     <div class="flex items-center gap-3">
-                        <button id="tafsir-bookmark-btn" class="w-12 h-12 flex items-center justify-center rounded-full bg-white border border-slate-200 text-slate-500 hover:text-theme-600 transition-colors">
+                        <button id="tafsir-play-btn" aria-label="${t('playAyah')}" title="${t('playAyah')}" class="min-h-[44px] px-4 flex items-center gap-2 rounded-full bg-white border border-slate-200 text-slate-700 hover:text-theme-600 transition-colors text-sm font-bold">▶ ${t('playAyah')}</button>
+                        <button id="tafsir-bookmark-btn" aria-label="${t('bookmarkAyah')}" title="${t('bookmarkAyah')}" class="w-12 h-12 flex items-center justify-center rounded-full bg-white border border-slate-200 text-slate-500 hover:text-theme-600 transition-colors">
                             ${isBookmarked ? BookmarkSolidIcon({className: "w-6 h-6 text-theme-600"}) : BookmarkIcon({className: "w-6 h-6"})}
                         </button>
                         <button id="close-tafsir" class="w-12 h-12 flex items-center justify-center rounded-full bg-white border border-slate-200 text-slate-500 hover:text-slate-700 transition-colors">
@@ -1104,13 +1135,13 @@ export const renderQuranReader = (container, cache, props) => {
 
                 ${state.tafsirData?.footnotes ? `
                 <div class="mb-10" dir="${state.tafsirData.direction || 'ltr'}">
-                    <p class="text-xs font-bold text-theme-600 uppercase tracking-widest mb-3">Tafsir</p>
+                    <p class="text-xs font-bold text-theme-600 uppercase tracking-widest mb-3">${t('tafsir')}</p>
                     <p class="text-base md:text-lg leading-relaxed text-slate-700 whitespace-pre-line">${escapeHtml(state.tafsirData.footnotes)}</p>
                     ${state.tafsirData.attribution ? `<p class="text-[11px] text-slate-500 mt-3">${escapeHtml(state.tafsirData.attribution)}</p>` : ''}
                 </div>` : (state.pageData?.attribution && lang !== 'ar' ? `<p class="text-[11px] text-slate-500 mb-10">${escapeHtml(state.pageData.attribution)}</p>` : '')}
 
                 <div class="mb-10">
-                    <p class="text-xs font-bold text-theme-600 uppercase tracking-widest mb-3">Word by word</p>
+                    <p class="text-xs font-bold text-theme-600 uppercase tracking-widest mb-3">${t('wordByWord')}</p>
                     <div id="wbw-words" class="flex flex-wrap gap-2" dir="rtl"><p class="text-sm text-slate-500">Loading…</p></div>
                     <p class="text-[11px] text-slate-500 mt-3">Word-by-word: Quran.com API. Source: quran.com</p>
                 </div>
@@ -1118,9 +1149,9 @@ export const renderQuranReader = (container, cache, props) => {
                 <div class="flex flex-col gap-3">
                     <div class="flex gap-3">
                         <button type="button" id="tafsir-share-btn" class="flex-1 min-h-[44px] rounded-xl border border-slate-200 text-sm font-bold text-slate-700 flex items-center justify-center gap-2">
-                            ${ShareIcon({className: "w-4 h-4"})} Share
+                            ${ShareIcon({className: "w-4 h-4"})} ${t('share')}
                         </button>
-                        <button type="button" id="tafsir-share-image-btn" class="flex-1 min-h-[44px] rounded-xl border border-slate-200 text-sm font-bold text-slate-700">Share card</button>
+                        <button type="button" id="tafsir-share-image-btn" class="flex-1 min-h-[44px] rounded-xl border border-slate-200 text-sm font-bold text-slate-700">${t('shareCard')}</button>
                     </div>
                     <button type="button" id="tafsir-ai-btn" class="btn-primary w-full min-h-[44px] rounded-xl font-bold flex items-center justify-center gap-3">
                         ${SparklesIcon({className: "w-5 h-5"})}
@@ -1147,6 +1178,7 @@ export const renderQuranReader = (container, cache, props) => {
                 .catch(() => { if (wbwEl?.isConnected) wbwEl.innerHTML = '<p class="text-sm text-slate-500">Word-by-word unavailable offline.</p>'; });
         }
         modal.querySelector('#close-tafsir').onclick = () => setModalState({ isTafsirModal: false, loadingTafsir: false });
+        modal.querySelector('#tafsir-play-btn')?.addEventListener('click', () => playAyahAudio(state.pageData.number, parseInt(ayahNum)));
         modal.querySelector('#tafsir-share-btn').onclick = () => shareAyah(state.pageData.number, parseInt(ayahNum));
         modal.querySelector('#tafsir-share-image-btn').onclick = () => shareAyahImage(state.pageData.number, parseInt(ayahNum));
         modal.querySelector('#tafsir-bookmark-btn')?.addEventListener('click', () => {
@@ -1286,7 +1318,7 @@ export const renderQuranReader = (container, cache, props) => {
                         </div>
                     `}
 
-                    <button id="jump-confirm-btn" class="w-full py-4 bg-theme-600 text-white font-bold rounded-xl shadow-sm transition-colors uppercase tracking-wider text-[11px]">
+                    <button id="jump-confirm-btn" class="btn-primary w-full py-4 font-bold rounded-xl transition-colors uppercase tracking-wider text-[11px]">
                         ${t('goTo')}
                     </button>
                 </div>
@@ -1378,7 +1410,7 @@ export const renderQuranReader = (container, cache, props) => {
 
         modal.innerHTML = `
             <div class="absolute inset-0" id="reader-settings-backdrop"></div>
-            <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-md w-full max-w-md p-8 md:p-10 fade-in border-t sm:border border-white/20 relative z-10 max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <div class="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-lg p-5 sm:p-6 fade-in border-t sm:border border-[#e4e7ec] relative z-10 max-h-[92dvh] overflow-y-auto">
                 <div class="w-12 h-1.5 bg-slate-200/20 rounded-full mx-auto mb-8 sm:hidden"></div>
                 
                 <div class="flex justify-between items-center mb-8">
@@ -1388,36 +1420,36 @@ export const renderQuranReader = (container, cache, props) => {
                     </button>
                 </div>
 
-                <div class="space-y-8">
+                <div class="space-y-5">
 
                     <div class="space-y-3">
-                        <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Display</label>
+                        <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">${t('displayMode')}</label>
                         <div class="flex p-1 bg-white border border-[#e4e7ec] rounded-full" role="tablist" aria-label="Display mode">
-                            ${[['both','Arabic + translation'],['translation','Translation'],['arabic','Arabic']].map(([id,label]) => `<button type="button" data-display="${id}" class="display-btn flex-1 min-h-[44px] px-2 text-[12px] font-bold rounded-full ${state.displayMode === id ? 'btn-primary' : 'text-slate-600'}">${label}</button>`).join('')}
+                            ${[['both',t('displayBoth')],['translation',t('displayTranslation')],['arabic',t('displayArabic')]].map(([id,label]) => `<button type="button" data-display="${id}" class="display-btn flex-1 min-h-[44px] px-2 text-[12px] font-bold rounded-full ${state.displayMode === id ? 'btn-primary' : 'text-slate-600'}">${label}</button>`).join('')}
                         </div>
                     </div>
                     <div class="space-y-3">
                         <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">${t('translationLanguage') || 'Translation'}</label>
-                        <input id="quranenc-translation-search" type="search" placeholder="Search translation / language…" aria-label="Search translation" class="px-3 min-h-[44px] bg-white rounded-lg border border-slate-300 text-sm font-medium text-slate-700 outline-none w-full">
-                        <select id="quranenc-translation-select" aria-label="Translation" class="px-3 min-h-[44px] bg-white rounded-lg border border-slate-300 text-sm font-bold text-slate-700 outline-none w-full">
+                        <input id="quranenc-translation-search" type="search" placeholder="${t('searchTranslation')}" aria-label="${t('searchTranslation')}" class="px-3 min-h-[44px] bg-white rounded-lg border border-slate-300 text-sm font-medium text-slate-700 outline-none w-full">
+                        <select id="quranenc-translation-select" dir="ltr" aria-label="${t('translation')}" class="ps-3 pe-10 min-h-[44px] bg-white rounded-lg border border-slate-300 text-[13px] font-bold text-slate-700 outline-none w-full">
                             ${quranEncPickerHtml(state.translations, state.translationKey)}
                         </select>
                         ${state.pageData?.attribution ? `<p class="text-[11px] text-slate-500">${escapeHtml(state.pageData.attribution)}</p>` : ''}
                     </div>
                     <div class="space-y-3">
-                        <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Ayah audio</label>
-                        <select id="ayah-reciter" aria-label="Reciter" class="w-full min-h-[44px] px-3 bg-white rounded-lg border border-slate-300 text-sm font-bold text-slate-700">
+                        <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">${t('ayahAudio')}</label>
+                        <select id="ayah-reciter" aria-label="${t('reciter')}" class="w-full min-h-[44px] px-3 bg-white rounded-lg border border-slate-300 text-sm font-bold text-slate-700">
                             ${AYAH_RECITERS.map(r => `<option value="${r.id}" ${r.id === (localStorage.getItem('ayahReciter') || AYAH_RECITERS[0].id) ? 'selected' : ''}>${r.name}</option>`).join('')}
                         </select>
                         <div class="flex gap-3">
-                            <label class="flex-1 text-[12px] font-bold text-slate-500">Repeat
+                            <label class="flex-1 text-[12px] font-bold text-slate-500">${t('repeat')}
                                 <select id="ayah-repeat" aria-label="Repeat each ayah" class="w-full min-h-[44px] px-2 bg-white rounded-lg border border-slate-300 text-sm font-bold text-slate-700">
                                     ${[1,2,3,5,10].map(n => `<option value="${n}" ${String(n) === (localStorage.getItem('ayahRepeat') || '1') ? 'selected' : ''}>${n}×</option>`).join('')}
                                 </select>
                             </label>
-                            <label class="flex-1 text-[12px] font-bold text-slate-500">Range
+                            <label class="flex-1 text-[12px] font-bold text-slate-500">${t('range')}
                                 <select id="ayah-range" aria-label="Ayahs to play in sequence" class="w-full min-h-[44px] px-2 bg-white rounded-lg border border-slate-300 text-sm font-bold text-slate-700">
-                                    ${[1,3,5,10,20].map(n => `<option value="${n}" ${String(n) === (localStorage.getItem('ayahRange') || '1') ? 'selected' : ''}>${n} ayahs</option>`).join('')}
+                                    ${[1,3,5,10,20].map(n => `<option value="${n}" ${String(n) === (localStorage.getItem('ayahRange') || '1') ? 'selected' : ''}>${n} ${t('ayahs')}</option>`).join('')}
                                 </select>
                             </label>
                         </div>
@@ -1454,6 +1486,7 @@ export const renderQuranReader = (container, cache, props) => {
                 b.classList.toggle('btn-primary', on);
                 b.classList.toggle('text-slate-600', !on);
             });
+            contentArea.querySelectorAll('[data-translation-attribution]').forEach(el => { el.hidden = state.displayMode === 'arabic'; });
             if (state.pageData) {
                 const container = contentArea.querySelector('#ayah-container');
                 if (container) container.innerHTML = '';
@@ -1521,13 +1554,14 @@ export const renderQuranReader = (container, cache, props) => {
     };
 
     // Initialize
-    fetchSurahList().then(() => {
-        if (isReaderMode && readerConfig?.surah && !state.pageData) {
-            fetchPage(readerConfig.surah.number, readerConfig.ayah || 1);
-        } else {
-            render();
+    render();
+    fetchSurahList();
+    if (state.view === 'reader') {
+        const num = readerConfig?.surah?.number || state.selectedSurah?.number;
+        if (num && (!state.pageData || state.pageData.number !== num)) {
+            fetchPage(num, readerConfig?.ayah || state.activeAyah || 1);
         }
-    });
+    }
 
 
     return () => {

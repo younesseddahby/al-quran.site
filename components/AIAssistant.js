@@ -35,8 +35,8 @@ export const renderAIAssistant = (container, props) => {
     header.className = "flex items-center justify-between pb-4 mb-2 border-b border-slate-200";
     header.innerHTML = `
         <div class="flex items-center gap-3">
-            <button type="button" id="ai-back-btn" class="p-2 -ml-2 rounded-full hover:bg-slate-100 transition-colors" aria-label="${t('back')}">
-                ${isRtl ? ArrowRightIcon({className: "w-5 h-5 text-slate-700"}) : ArrowLeftIcon({className: "w-5 h-5 text-slate-700"})}
+            <button type="button" id="ai-back-btn" class="min-h-[44px] px-3 -ms-2 rounded-full hover:bg-slate-100 transition-colors flex items-center gap-1 text-sm font-bold text-slate-700" aria-label="${t('close')}">
+                <span aria-hidden="true" class="text-lg leading-none">×</span> ${t('close')}
             </button>
             <div>
                 <h2 class="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
@@ -45,8 +45,8 @@ export const renderAIAssistant = (container, props) => {
                 </h2>
             </div>
         </div>
-        <button type="button" id="clear-chat-btn" aria-label="${escapeHtml(t('clearChat') || 'Clear chat')}" class="p-2 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition-colors" title="${escapeHtml(t('clearChat'))}">
-            ${TrashIcon({className: "w-5 h-5"})}
+        <button type="button" id="clear-chat-btn" aria-label="${escapeHtml(t('clearChat'))}" class="min-h-[44px] px-3 rounded-full hover:bg-slate-100 text-slate-600 hover:text-slate-800 transition-colors flex items-center gap-2 text-sm font-bold" title="${escapeHtml(t('clearChat'))}">
+            ${TrashIcon({className: "w-5 h-5"})} ${t('clearChat')}
         </button>
     `;
     pageContainer.appendChild(header);
@@ -71,9 +71,9 @@ export const renderAIAssistant = (container, props) => {
     const inputArea = document.createElement('div');
     inputArea.className = "pt-3";
     inputArea.innerHTML = `
-        <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl pl-4 pr-2 py-2 focus-within:border-theme-600 transition-colors">
-            <input type="text" id="ai-input" aria-label="Message" placeholder="${t('askPlaceholder') || 'Ask about a verse or a topic...'}" class="flex-1 min-w-0 bg-transparent text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none">
-            <button type="button" id="ai-send-btn" class="shrink-0 w-10 h-10 rounded-xl bg-theme-600 text-white hover:bg-theme-700 transition-colors flex items-center justify-center" aria-label="Send">
+        <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl ps-4 pe-2 py-2 focus-within:border-theme-600 transition-colors">
+            <input type="text" id="ai-input" dir="auto" aria-label="Message" placeholder="${t('askPlaceholder') || 'Ask about a verse or a topic...'}" class="flex-1 min-w-0 bg-transparent text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none">
+            <button type="button" id="ai-send-btn" class="btn-primary shrink-0 w-11 h-11 rounded-xl transition-colors flex items-center justify-center" aria-label="Send">
                 ${SendIcon({className: "w-5 h-5"})}
             </button>
         </div>
@@ -93,7 +93,7 @@ export const renderAIAssistant = (container, props) => {
                     <div class="w-12 h-12 mx-auto rounded-xl bg-theme-600/10 flex items-center justify-center text-theme-600 mb-4">
                         ${SparklesIcon({className: "w-6 h-6"})}
                     </div>
-                    <h3 class="font-bold text-slate-900 text-lg mb-1">${t('welcome') || 'Welcome'}!</h3>
+                    <h3 class="font-bold text-slate-900 text-lg mb-1">${t('welcome')}</h3>
                     <p class="text-sm text-slate-500 max-w-xs mx-auto leading-relaxed">${t('aiAssistantDesc') || 'I am your AI Islamic Assistant. Ask me anything about Islam or the Quran.'}</p>
                 </div>
                 <div class="bg-white border border-slate-200 rounded-xl divide-y divide-slate-200 overflow-hidden">
@@ -116,7 +116,7 @@ export const renderAIAssistant = (container, props) => {
             const content = msg.role === 'assistant' ? formatAssistantResponse(msg.text) : escapeHtml(msg.text);
 
             msgEl.innerHTML = `
-                <div class="max-w-[85%] px-4 py-3 rounded-xl text-sm leading-relaxed markdown-content break-words min-w-0 ${msg.role === 'user' ? 'bg-[#101828] text-white' : 'bg-white text-slate-800 border border-[#e4e7ec]'}">
+                <div dir="auto" class="max-w-[85%] px-4 py-3 rounded-xl text-sm leading-relaxed markdown-content break-words min-w-0 ${msg.role === 'user' ? 'bg-[#101828] text-white' : msg.failed ? 'bg-red-50 text-red-800 border border-red-200' : 'bg-white text-slate-800 border border-[#e4e7ec]'}">
                     ${content}
                     ${msg.sources ? `<p class="mt-2 pt-2 border-t border-slate-200 text-[11px] text-slate-500 break-words">${escapeHtml(msg.sources)}</p>` : ''}
                 </div>
@@ -175,7 +175,7 @@ export const renderAIAssistant = (container, props) => {
             let quranEncAttribution = "";
             try {
                 const quranSearchUrl = `https://api.quran.com/api/v4/search?q=${encodeURIComponent(text.trim())}&size=5&language=en`;
-                const searchResponse = await fetch(quranSearchUrl);
+                const searchResponse = await fetch(quranSearchUrl, { signal: AbortSignal.timeout(4000) });
                 const searchData = await searchResponse.json();
                 const results = searchData.search?.results || [];
                 if (results.length) {
@@ -191,11 +191,11 @@ export const renderAIAssistant = (container, props) => {
                         const translationKey = localStorage.getItem('quranenc_translation') || 'english_rwwad';
                         const [list, ...ayaRes] = await Promise.all([
                             fetchQuranEncListCached(),
-                            ...results.slice(0, 3).map(r => fetch(`https://quranenc.com/api/v1/translation/aya/${translationKey}/${r.surah}/${r.verse}`)),
+                            ...results.slice(0, 3).map(r => fetch(`https://quranenc.com/api/v1/translation/aya/${translationKey}/${r.surah}/${r.verse}`, { signal: AbortSignal.timeout(4000) })),
                         ]);
                         const meta = list.find(x => x.key === translationKey);
                         if (meta) {
-                            const name = meta.title.replace(/^(English|French|Spanish) Translation - /);
+                            const name = meta.title.replace(/^(English|French|Spanish) Translation - /, '');
                             quranEncAttribution = `${name}, version ${meta.version}. Source: QuranEnc.com`;
                         }
                         const blocks = [];
@@ -233,7 +233,8 @@ export const renderAIAssistant = (container, props) => {
             const refusalMessage = t('aiOffTopicRefusal');
 
             const ai = new GoogleGenAI({ apiKey });
-            const response = await ai.models.generateContent({
+            const response = await Promise.race([
+                ai.models.generateContent({
                 // gemini-3.6-flash: Google's documented replacement for the
                 // retired preview model name used here before.
                 model: "gemini-3.6-flash",
@@ -280,7 +281,9 @@ export const renderAIAssistant = (container, props) => {
                     Retrieved Quranic Context:
                     ${context || "No specific verses found for this query. Use your internal knowledge but be cautious."}`
                 }
-            });
+                }),
+                new Promise((_, reject) => setTimeout(() => reject(new Error('AI request timed out')), 45000)),
+            ]);
 
             if (!response.text) throw new Error('AI service unavailable');
             const assistantMsg = { role: 'assistant', text: response.text, ...(quranEncAttribution ? { sources: `Translation/tafsir consulted: ${quranEncAttribution}` } : {}) };
@@ -290,19 +293,14 @@ export const renderAIAssistant = (container, props) => {
             console.error('AI Error:', error);
             const errMsg = error?.message ?? '';
             const errStatus = error?.status;
-            let errorMsg = "I'm sorry, I encountered an error. Please try again later.";
-            if (errMsg.includes("API key not valid") || errStatus === 400) {
-                errorMsg = "The AI service is not available right now — please try again later.";
-            } else if (errMsg.includes("unavailable")) {
-                errorMsg = "The AI service is not available right now — please try again later.";
-            } else if (errMsg.includes("429") || errStatus === 429) {
-                errorMsg = "The AI service is busy right now — please try again in a minute.";
-            } else if (errMsg.includes("404") || errStatus === 404) {
-                errorMsg = "The AI model is temporarily unavailable — please try again later.";
-            } else if (errMsg.includes("403") || errStatus === 403) {
-                errorMsg = "The AI service is not available right now — please try again later.";
+            let errorMsg = t('aiError');
+            if (errMsg.includes("429") || errStatus === 429) {
+                errorMsg = t('aiBusy');
             }
-            messages.push({ role: 'assistant', text: errorMsg });
+            // Persist the failure too: previously only the user message
+            // was saved, so reopening showed unanswered questions.
+            messages.push({ role: 'assistant', text: errorMsg, failed: true });
+            try { localStorage.setItem('ai_chat_history', JSON.stringify(messages)); } catch (e) {}
         } finally {
             isTyping = false;
             renderMessages();
