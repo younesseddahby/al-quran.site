@@ -1,19 +1,26 @@
 import { renderQuranHub } from './components/QuranHub.js';
-import { renderHadithViewer } from './components/HadithViewer.js';
-import { renderLibrary } from './components/Library.js';
-import { renderAdhanTimes } from './components/AdhanTimes.js';
 import { renderSettingsPage, resetSettingsPageState } from './components/SettingsPage.js';
 import { renderHomePage } from './components/HomePage.js';
-import { renderHisnMuslim } from './components/HisnMuslim.js';
-import { renderTasbih } from './components/Tasbih.js';
-import { renderSeerah } from './components/Seerah.js';
-import { renderBookmarks } from './components/Bookmarks.js';
-import { renderQuiz } from './components/Quiz.js';
-import { renderProphetStories } from './components/ProphetStories.js';
-import { renderSahabaStories } from './components/SahabaStories.js';
-import { renderAsmaUlHusna } from './components/AsmaUlHusna.js';
-import { renderQiblaFinder } from './components/QiblaFinder.js';
-import { renderAIAssistant } from './components/AIAssistant.js';
+// Heavy tabs are code-split: loaded on first visit, not with the reader.
+const lazyTab = (load, name) => async (container, props) => {
+    container.innerHTML = '<div class="flex justify-center py-20"><div class="w-8 h-8 border-2 border-theme-500 border-t-transparent rounded-full animate-spin"></div></div>';
+    const mod = await load();
+    if (!container.isConnected) return null;
+    container.innerHTML = '';
+    return mod[name](container, props);
+};
+const renderHadithViewer = lazyTab(() => import('./components/HadithViewer.js'), 'renderHadithViewer');
+const renderLibrary = lazyTab(() => import('./components/Library.js'), 'renderLibrary');
+const renderAdhanTimes = lazyTab(() => import('./components/AdhanTimes.js'), 'renderAdhanTimes');
+const renderHisnMuslim = lazyTab(() => import('./components/HisnMuslim.js'), 'renderHisnMuslim');
+const renderTasbih = lazyTab(() => import('./components/Tasbih.js'), 'renderTasbih');
+const renderSeerah = lazyTab(() => import('./components/Seerah.js'), 'renderSeerah');
+const renderBookmarks = lazyTab(() => import('./components/Bookmarks.js'), 'renderBookmarks');
+const renderQuiz = lazyTab(() => import('./components/Quiz.js'), 'renderQuiz');
+const renderProphetStories = lazyTab(() => import('./components/ProphetStories.js'), 'renderProphetStories');
+const renderSahabaStories = lazyTab(() => import('./components/SahabaStories.js'), 'renderSahabaStories');
+const renderAsmaUlHusna = lazyTab(() => import('./components/AsmaUlHusna.js'), 'renderAsmaUlHusna');
+const renderQiblaFinder = lazyTab(() => import('./components/QiblaFinder.js'), 'renderQiblaFinder');
 import { 
     HomeIcon, QuranIcon, HadithIcon, PrayerIcon, SettingsIcon, ShieldIcon, BeadsIcon, 
     ArrowLeftIcon, ArrowRightIcon, BookOpenIcon, BookmarkIcon, QuizIcon, SparklesIcon, UsersIcon
@@ -36,13 +43,11 @@ const App = (rootElement) => {
 
     let state = {
         activeTab: 'home',
-        theme: 'light',
-        themeColor: 'blue',
-        baseTheme: 'classic',
+        theme: localStorage.getItem('theme') === 'dark' ? 'dark' : 'light',
         language: localStorage.getItem('language') || 'en',
-        fontSize: localStorage.getItem('fontSize') || 'small',
+        fontSize: localStorage.getItem('fontSize') || 'medium',
         arabicFont: localStorage.getItem('arabicFont') || 'noto_naskh_arabic',
-        readerDisplayMode: localStorage.getItem('readerDisplayMode') || 'both', // 'both', 'translation'
+        readerDisplayMode: localStorage.getItem('readerDisplayMode') || 'both', // 'both', 'translation', 'arabic'
         bookmarks: (() => {
             const defaults = { quran: [], hadith: [], seerah: [], sahaba: [], stories: [] };
             try {
@@ -76,8 +81,7 @@ const App = (rootElement) => {
 
     const applyStyles = () => {
         const root = document.documentElement;
-        // One fixed theme: light mode, royal blue accent. No theme switching.
-        root.className = `light theme-classic ${state.arabicFont}`;
+        root.className = `${state.theme === 'dark' ? 'dark' : 'light'} theme-classic ${state.arabicFont}`;
 
         const colors = THEME_COLORS.blue;
         Object.entries(colors).forEach(([shade, hex]) => {
@@ -264,8 +268,6 @@ const App = (rootElement) => {
             },
             setReaderMode: (c) => { state.isReaderMode = !!c; state.readerConfig = c; render(); },
             setTheme: (t) => { state.theme = t; applyStyles(); localStorage.setItem('theme', t); render(); },
-            setBaseTheme: (b) => { state.baseTheme = b; applyStyles(); localStorage.setItem('baseTheme', b); render(); },
-            setThemeColor: (c) => { state.themeColor = c; applyStyles(); localStorage.setItem('themeColor', c); render(); },
             setLanguage: (l) => { state.language = l; setI18nLanguage(l); localStorage.setItem('language', l); render(); },
             setArabicFont: (f) => { state.arabicFont = f; applyStyles(); localStorage.setItem('arabicFont', f); render(); },
             setFontSize: (s) => { state.fontSize = s; applyStyles(); localStorage.setItem('fontSize', s); render(); },
@@ -310,18 +312,18 @@ const App = (rootElement) => {
         switch (state.activeTab) {
             case 'home': currentContentCleanup = renderHomePage(mainContent, props); break;
             case 'quran': currentContentCleanup = renderQuranHub(mainContent, CACHE, props); break;
-            case 'hadith': renderHadithViewer(mainContent, { ...props, jumpToHadith: state.hadithConfig }); state.hadithConfig = null; break;
-            case 'library': renderLibrary(mainContent, props); break;
-            case 'hisn': renderHisnMuslim(mainContent, props); break;
-            case 'tasbih': renderTasbih(mainContent, props); break;
-            case 'seerah': renderSeerah(mainContent, props); break;
-            case 'bookmarks': renderBookmarks(mainContent, props); break;
-            case 'quiz': renderQuiz(mainContent, props); break;
-            case 'stories': renderProphetStories(mainContent, props); break;
-            case 'sahaba': renderSahabaStories(mainContent, props); break;
-            case 'asma': renderAsmaUlHusna(mainContent, props); break;
-            case 'qibla': renderQiblaFinder(mainContent, props); break;
-            case 'adhan': currentContentCleanup = renderAdhanTimes(mainContent, props); break;
+            case 'hadith': renderHadithViewer(mainContent, { ...props, jumpToHadith: state.hadithConfig }).then(c => { currentContentCleanup = c; }); state.hadithConfig = null; break;
+            case 'library': renderLibrary(mainContent, props).then(c => { currentContentCleanup = c; }); break;
+            case 'hisn': renderHisnMuslim(mainContent, props).then(c => { currentContentCleanup = c; }); break;
+            case 'tasbih': renderTasbih(mainContent, props).then(c => { currentContentCleanup = c; }); break;
+            case 'seerah': renderSeerah(mainContent, props).then(c => { currentContentCleanup = c; }); break;
+            case 'bookmarks': renderBookmarks(mainContent, props).then(c => { currentContentCleanup = c; }); break;
+            case 'quiz': renderQuiz(mainContent, props).then(c => { currentContentCleanup = c; }); break;
+            case 'stories': renderProphetStories(mainContent, props).then(c => { currentContentCleanup = c; }); break;
+            case 'sahaba': renderSahabaStories(mainContent, props).then(c => { currentContentCleanup = c; }); break;
+            case 'asma': renderAsmaUlHusna(mainContent, props).then(c => { currentContentCleanup = c; }); break;
+            case 'qibla': renderQiblaFinder(mainContent, props).then(c => { currentContentCleanup = c; }); break;
+            case 'adhan': renderAdhanTimes(mainContent, props).then(c => { currentContentCleanup = c; }); break;
             case 'settings': renderSettingsPage(mainContent, props); break;
         }
         lastRenderedTab = state.activeTab;
@@ -349,7 +351,7 @@ const App = (rootElement) => {
         document.body.appendChild(overlay);
 
         const content = overlay.querySelector('#ai-modal-content');
-        renderAIAssistant(content, {
+        import('./components/AIAssistant.js').then(({ renderAIAssistant }) => renderAIAssistant(content, {
             ...state,
             onBack: () => {
                 state.isAIModalOpen = false;
@@ -364,7 +366,7 @@ const App = (rootElement) => {
                 state.isAIModalOpen = false;
                 render();
             }
-        });
+        }));
 
         overlay.querySelector('#ai-modal-backdrop').onclick = () => {
             state.isAIModalOpen = false;
@@ -386,6 +388,7 @@ const App = (rootElement) => {
 
         const btn = document.createElement('button');
         btn.id = 'floating-ai-btn';
+        btn.setAttribute('aria-label', t('aiAssistant') || 'AI assistant');
         btn.className = "fixed bottom-20 right-4 lg:bottom-8 lg:right-8 w-14 h-14 rounded-2xl bg-theme-500 text-white shadow-md flex items-center justify-center z-50 transition-colors";
         btn.innerHTML = `
             ${SparklesIcon({className: "w-7 h-7"})}

@@ -3,6 +3,7 @@ import { renderErrorState, renderSkeletonGrid } from './UI.js';
 import { CloseIcon, SkipBackwardIcon, SkipForwardIcon, SettingsIcon, ArrowLeftIcon, ArrowRightIcon, ChevronRightIcon, MinusIcon, PlusIcon, BookmarkIcon, BookmarkSolidIcon, ArrowUpIcon, SparklesIcon, ShareIcon, SearchIcon, QuranIcon, CheckCircleIcon } from './Icons.js';
 import { t, getCurrentLanguage } from '../i18n.js';
 import { fetchWithRetry } from '../utils/fetchUtils.js';
+import { fetchQuranEncListCached } from '../utils/quranEncCache.js';
 
 const TAFSIR_CACHE = new Map();
 
@@ -12,20 +13,7 @@ const TAFSIR_CACHE = new Map();
 // (version is read live from the API list below), errors reported to
 // admin@islamhouse.com.
 const QURANENC_PINNED = ['english_rwwad', 'french_rashid', 'spanish_garcia'];
-let quranEncList = null;
-const fetchQuranEncList = async () => {
-    if (quranEncList) return quranEncList;
-    try {
-        const res = await fetchWithRetry('https://quranenc.com/api/v1/translations/list');
-        const data = await res.json();
-        quranEncList = Array.isArray(data.translations) ? data.translations : [];
-        try { localStorage.setItem('quranenc_list_cache', JSON.stringify(quranEncList)); } catch (e) {}
-    } catch (e) {
-        try { quranEncList = JSON.parse(localStorage.getItem('quranenc_list_cache')) || []; }
-        catch (err) { quranEncList = []; }
-    }
-    return quranEncList;
-};
+const fetchQuranEncList = () => fetchQuranEncListCached(fetchWithRetry);
 const quranEncMeta = (key, list) => (list || []).find(tr => tr.key === key) || null;
 const quranEncAttribution = (key, list) => {
     const meta = quranEncMeta(key, list);
@@ -136,6 +124,14 @@ export const renderQuranReader = (container, cache, props) => {
 
     const fetchSurahList = async () => {
         if (state.surahs.length > 0) return;
+        try {
+            const cached = JSON.parse(localStorage.getItem('surah_list_cache'));
+            if (Array.isArray(cached) && cached.length === 114) {
+                cache.surahs = cached;
+                setState({ surahs: cached, loading: false });
+                return;
+            }
+        } catch (e) {}
         setState({ loading: true, error: null });
         try {
             const res = await fetchWithRetry('https://api.alquran.cloud/v1/surah');
@@ -148,6 +144,7 @@ export const renderQuranReader = (container, cache, props) => {
                 revelationType: s.revelationType,
             }));
             cache.surahs = surahs;
+            try { localStorage.setItem('surah_list_cache', JSON.stringify(surahs)); } catch (e) {}
             setState({ surahs, loading: false });
         } catch (e) { 
             console.error(e);
@@ -432,10 +429,10 @@ export const renderQuranReader = (container, cache, props) => {
                         <div class="flex items-start justify-between gap-1 mb-0.5">
                             <div class="flex items-center gap-1">
                                 <span class="ayah-num-badge w-6 h-6 flex-shrink-0 flex items-center justify-center bg-slate-100 rounded-md text-[9px] md:text-[10px] font-bold text-slate-600 transition-colors">${a.numberInSurah}</span>
-                                <button class="bookmark-ayah-btn p-0.5 md:p-1 rounded-md hover:bg-theme-100 text-slate-500 hover:text-theme-600 transition-colors" data-surah="${state.pageData.number}" data-ayah="${a.numberInSurah}">
+                                <button aria-label="Bookmark ayah ${a.numberInSurah}" class="bookmark-ayah-btn min-w-[44px] min-h-[44px] flex items-center justify-center rounded-md hover:bg-theme-100 text-slate-500 hover:text-theme-600 transition-colors" data-surah="${state.pageData.number}" data-ayah="${a.numberInSurah}">
                                     ${isBookmarked ? BookmarkSolidIcon({className: "w-3.5 h-3.5 md:w-4 md:h-4 text-theme-600"}) : BookmarkIcon({className: "w-3.5 h-3.5 md:w-4 md:h-4"})}
                                 </button>
-                                <button class="share-ayah-btn p-0.5 md:p-1 rounded-md hover:bg-theme-100 text-slate-500 hover:text-theme-600 transition-colors" data-surah="${state.pageData.number}" data-ayah="${a.numberInSurah}">
+                                <button aria-label="Share ayah ${a.numberInSurah}" class="share-ayah-btn min-w-[44px] min-h-[44px] flex items-center justify-center rounded-md hover:bg-theme-100 text-slate-500 hover:text-theme-600 transition-colors" data-surah="${state.pageData.number}" data-ayah="${a.numberInSurah}">
                                     ${ShareIcon({className: "w-3.5 h-3.5 md:w-4 md:h-4"})}
                                 </button>
                             </div>
@@ -771,12 +768,11 @@ export const renderQuranReader = (container, cache, props) => {
                         </p>
                     </div>
 
-                    <div class="flex flex-col items-center gap-1.5 mb-3 relative z-10">
-                        <input id="quranenc-translation-search" type="search" placeholder="Search translation / language…" aria-label="Search translation" class="px-3 py-1.5 bg-white rounded-lg border border-slate-200 text-[12px] font-medium text-slate-600 outline-none w-full max-w-md">
-                        <select id="quranenc-translation-select" aria-label="Translation" class="px-3 py-1.5 bg-white rounded-lg border border-slate-200 text-[12px] font-bold text-slate-600 outline-none w-full max-w-md">
-                            ${quranEncPickerHtml(state.translations, state.translationKey)}
-                        </select>
-                        ${s.attribution ? `<p class="text-[11px] text-slate-500">${escapeHtml(s.attribution)}</p>` : ''}
+                    <div class="flex flex-col items-center gap-1 mb-3 relative z-10">
+                        <button id="translation-line" aria-label="Change translation" class="min-h-[44px] px-4 py-2 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 text-[12px] font-bold text-slate-600 dark:text-slate-300">
+                            ${escapeHtml((quranEncMeta(state.translationKey, state.translations)?.title) || state.translationKey)} ▾
+                        </button>
+                        ${s.attribution ? `<p class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(s.attribution)}</p>` : ''}
                     </div>
 
                     <div class="text-center mb-2 md:mb-4 relative z-10">
@@ -882,34 +878,15 @@ export const renderQuranReader = (container, cache, props) => {
         };
         contentArea.querySelector('#jump-trigger').onclick = () => setModalState({ isJumpModal: true });
         contentArea.querySelector('#settings-trigger').onclick = () => setModalState({ isSettingsModal: true });
-        const translationSelect = contentArea.querySelector('#quranenc-translation-select');
-        if (translationSelect && !state.translations.length) {
+        const translationLine = contentArea.querySelector('#translation-line');
+        if (translationLine) translationLine.onclick = () => setModalState({ isSettingsModal: true });
+        if (!state.translations.length) {
             fetchQuranEncList().then(list => {
                 state.translations = list;
-                if (translationSelect.isConnected) {
-                    translationSelect.innerHTML = quranEncPickerHtml(list, state.translationKey);
-                }
+                const meta = quranEncMeta(state.translationKey, list);
+                if (meta && translationLine?.isConnected) translationLine.textContent = `${meta.title} ▾`;
             });
         }
-        if (translationSelect) translationSelect.onchange = () => {
-            state.translationKey = translationSelect.value;
-            localStorage.setItem('quranenc_translation', state.translationKey);
-            const ayah = state.activeAyah;
-            state.pageData = null;
-            cache.readerPageData = null;
-            contentArea.dataset.surahId = '';
-            fetchPage(s.number, ayah);
-        };
-        const translationSearch = contentArea.querySelector('#quranenc-translation-search');
-        if (translationSearch && translationSelect) translationSearch.oninput = () => {
-            const q = translationSearch.value.trim().toLowerCase();
-            translationSelect.querySelectorAll('option').forEach(o => {
-                o.hidden = !!q && !(o.dataset.search || '').includes(q);
-            });
-            translationSelect.querySelectorAll('optgroup').forEach(g => {
-                g.hidden = ![...g.querySelectorAll('option')].some(o => !o.hidden);
-            });
-        };
         contentArea.querySelector('#reader-prev-surah').onclick = () => fetchPage(s.number - 1);
         contentArea.querySelector('#reader-next-surah').onclick = () => fetchPage(s.number + 1);
         contentArea.querySelector('#reader-footer-prev').onclick = () => fetchPage(s.number - 1);
@@ -1286,6 +1263,14 @@ export const renderQuranReader = (container, cache, props) => {
 
                 <div class="space-y-10">
                     <div class="space-y-4">
+                        <label class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-[0.3em] ml-1">${t('translationLanguage') || 'Translation'}</label>
+                        <input id="quranenc-translation-search" type="search" placeholder="Search translation / language…" aria-label="Search translation" class="px-3 py-2.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 text-sm font-medium text-slate-600 dark:text-slate-200 outline-none w-full">
+                        <select id="quranenc-translation-select" aria-label="Translation" class="px-3 py-2.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-600 dark:text-slate-200 outline-none w-full">
+                            ${quranEncPickerHtml(state.translations, state.translationKey)}
+                        </select>
+                        ${state.pageData?.attribution ? `<p class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(state.pageData.attribution)}</p>` : ''}
+                    </div>
+                    <div class="space-y-4">
                         <label class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-[0.3em] ml-1">${t('fontSize')}</label>
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                             ${sizeOptions.map(opt => `
@@ -1345,6 +1330,34 @@ export const renderQuranReader = (container, cache, props) => {
             props.setArabicFont(newFont);
             updateActiveClasses(modal, '.font-btn', newFont, 'data-font');
         });
+        const translationSelect = modal.querySelector('#quranenc-translation-select');
+        if (translationSelect && !state.translations.length) {
+            fetchQuranEncList().then(list => {
+                state.translations = list;
+                if (translationSelect.isConnected) translationSelect.innerHTML = quranEncPickerHtml(list, state.translationKey);
+            });
+        }
+        if (translationSelect) translationSelect.onchange = () => {
+            state.translationKey = translationSelect.value;
+            localStorage.setItem('quranenc_translation', state.translationKey);
+            const ayah = state.activeAyah;
+            const surahNum = state.pageData?.number || state.selectedSurah?.number;
+            state.pageData = null;
+            cache.readerPageData = null;
+            contentArea.dataset.surahId = '';
+            setModalState({ isSettingsModal: false });
+            if (surahNum) fetchPage(surahNum, ayah);
+        };
+        const translationSearch = modal.querySelector('#quranenc-translation-search');
+        if (translationSearch && translationSelect) translationSearch.oninput = () => {
+            const q = translationSearch.value.trim().toLowerCase();
+            translationSelect.querySelectorAll('option').forEach(o => {
+                o.hidden = !!q && !(o.dataset.search || '').includes(q);
+            });
+            translationSelect.querySelectorAll('optgroup').forEach(g => {
+                g.hidden = ![...g.querySelectorAll('option')].some(o => !o.hidden);
+            });
+        };
     };
 
     // Initialize

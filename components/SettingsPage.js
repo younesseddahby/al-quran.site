@@ -15,7 +15,7 @@ export const resetSettingsPageState = () => {
 
 export const renderSettingsPage = (container, props) => {
     const { 
-        theme, setTheme, themeColor, setThemeColor, baseTheme, setBaseTheme, language, setLanguage,
+        theme, setTheme, language, setLanguage,
         readerDisplayMode, setReaderDisplayMode,
         onBack 
     } = props;
@@ -71,6 +71,7 @@ export const renderSettingsPage = (container, props) => {
                                 </div>
                                 <div class="divide-y divide-slate-200 dark:divide-slate-800">
                                     ${renderSettingItem(t('language'), t('appLanguageSubtitle') || 'Select your preferred app language', renderLanguageSelector())}
+                                    ${renderSettingItem(t('darkMode') || 'Dark mode', t('themeSettingsSubtitle') || 'Easier on the eyes at night', renderThemeSelector())}
                                     ${language !== 'ar' ? renderSettingItem(t('readerSettings'), t('readerSettingsSubtitle') || 'Configure how the Quran is displayed', renderReaderSettingsSelector()) : ''}
                                 </div>
                             </section>
@@ -123,10 +124,21 @@ export const renderSettingsPage = (container, props) => {
 
     const renderLanguageSelector = () => `
         <div class="divide-y divide-slate-200 border border-slate-200 rounded-2xl bg-white overflow-hidden">
-            ${['ar', 'en', 'id', 'tr'].map(l => `
+            ${['ar', 'en', 'fr', 'es', 'id', 'tr'].map(l => `
                 <button data-lang="${l}" class="lang-btn w-full flex items-center justify-between px-4 py-3 text-sm font-bold transition-colors ${language === l ? 'text-theme-600' : 'text-slate-700 hover:bg-slate-50'}">
-                    <span>${l === 'ar' ? 'العربية' : l === 'en' ? 'English' : l === 'id' ? 'Indonesia' : 'Türkçe'}</span>
+                    <span>${l === 'ar' ? 'العربية' : l === 'en' ? 'English' : l === 'fr' ? 'Français' : l === 'es' ? 'Español' : l === 'id' ? 'Indonesia' : 'Türkçe'}</span>
                     ${language === l ? '<span>✓</span>' : ''}
+                </button>
+            `).join('')}
+        </div>
+    `;
+
+    const renderThemeSelector = () => `
+        <div class="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 overflow-hidden">
+            ${[['light', t('themeLight') || 'Light'], ['dark', t('themeDark') || 'Dark']].map(([v, label]) => `
+                <button data-theme="${v}" aria-label="${label}" class="theme-btn w-full min-h-[44px] flex items-center justify-between px-4 py-3 text-sm font-bold transition-colors ${theme === v ? 'text-theme-600' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'}">
+                    <span>${label}</span>
+                    ${theme === v ? '<span class="theme-check">✓</span>' : ''}
                 </button>
             `).join('')}
         </div>
@@ -137,6 +149,10 @@ export const renderSettingsPage = (container, props) => {
             <button data-mode="translation" class="mode-btn w-full flex items-center justify-between px-4 py-3 text-sm font-bold transition-colors ${readerDisplayMode === 'translation' ? 'text-theme-600' : 'text-slate-700 hover:bg-slate-50'}">
                 <span>${t('translationOnly')}</span>
                 ${readerDisplayMode === 'translation' ? '<span class="mode-check">✓</span>' : ''}
+            </button>
+            <button data-mode="arabic" class="mode-btn w-full flex items-center justify-between px-4 py-3 text-sm font-bold transition-colors ${readerDisplayMode === 'arabic' ? 'text-theme-600' : 'text-slate-700 hover:bg-slate-50'}">
+                <span>${t('arabicOnly') || 'Arabic only'}</span>
+                ${readerDisplayMode === 'arabic' ? '<span class="mode-check">✓</span>' : ''}
             </button>
             <button data-mode="both" class="mode-btn w-full flex items-center justify-between px-4 py-3 text-sm font-bold transition-colors ${readerDisplayMode === 'both' ? 'text-theme-600' : 'text-slate-700 hover:bg-slate-50'}">
                 <span>${t('showBoth')}</span>
@@ -191,10 +207,12 @@ export const renderSettingsPage = (container, props) => {
         container.querySelectorAll('.lang-btn').forEach(btn => btn.addEventListener('click', () => setLanguage(btn.dataset.lang)));
         
         container.querySelectorAll('.mode-btn').forEach(btn => btn.addEventListener('click', () => { setReaderDisplayMode(btn.dataset.mode); updateModeButtons(btn.dataset.mode); }));
+        container.querySelectorAll('.theme-btn').forEach(btn => btn.addEventListener('click', () => setTheme(btn.dataset.theme)));
 
         container.querySelector('#reset-settings-btn')?.addEventListener('click', () => {
             if (confirm(t('confirmResetSettings') || 'Are you sure you want to reset all settings to default?')) {
-                localStorage.clear();
+                // Reset settings only: bookmarks, last-read and progress stay.
+                ['language','theme','fontSize','arabicFont','readerDisplayMode','quranenc_translation','hadeethenc_lang'].forEach(k => localStorage.removeItem(k));
                 window.location.reload();
             }
         });

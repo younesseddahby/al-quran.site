@@ -6,6 +6,7 @@ import {
 } from './Icons.js';
 import { GoogleGenAI } from "@google/genai";
 import { marked } from 'marked';
+import { fetchQuranEncListCached } from '../utils/quranEncCache.js';
 
 export const renderAIAssistant = (container, props) => {
     const { onBack, navigateTo } = props;
@@ -156,7 +157,7 @@ export const renderAIAssistant = (container, props) => {
         try {
             const apiKey = process.env.GEMINI_API_KEY;
             if (!apiKey) {
-                throw new Error("GEMINI_API_KEY is not configured. Please add it in the settings.");
+                throw new Error("AI service unavailable");
             }
 
             // 1. Search Quran.com API for relevant verses. Non-fatal: if the
@@ -180,11 +181,10 @@ export const renderAIAssistant = (container, props) => {
                     // The AI's own explanation is never presented as theirs.
                     try {
                         const translationKey = localStorage.getItem('quranenc_translation') || 'english_rwwad';
-                        const [listRes, ...ayaRes] = await Promise.all([
-                            fetch('https://quranenc.com/api/v1/translations/list'),
+                        const [list, ...ayaRes] = await Promise.all([
+                            fetchQuranEncListCached(),
                             ...results.slice(0, 3).map(r => fetch(`https://quranenc.com/api/v1/translation/aya/${translationKey}/${r.surah}/${r.verse}`)),
                         ]);
-                        const list = (await listRes.json()).translations || [];
                         const meta = list.find(x => x.key === translationKey);
                         if (meta) {
                             const name = meta.title.replace(/^(English|French|Spanish) Translation - /, '');
@@ -216,7 +216,9 @@ export const renderAIAssistant = (container, props) => {
                 'ar': 'Arabic',
                 'en': 'English',
                 'id': 'Indonesian',
-                'tr': 'Turkish'
+                'tr': 'Turkish',
+                'fr': 'French',
+                'es': 'Spanish'
             };
             const targetLang = langMap[lang] || 'English';
 
@@ -281,9 +283,9 @@ export const renderAIAssistant = (container, props) => {
             const errStatus = error?.status;
             let errorMsg = "I'm sorry, I encountered an error. Please try again later.";
             if (errMsg.includes("API key not valid") || errStatus === 400) {
-                errorMsg = "The API key configured is invalid. Please check your GEMINI_API_KEY in the settings.";
-            } else if (errMsg.includes("not configured")) {
-                errorMsg = errMsg;
+                errorMsg = "The AI service is not available right now — please try again later.";
+            } else if (errMsg.includes("unavailable")) {
+                errorMsg = "The AI service is not available right now — please try again later.";
             } else if (errMsg.includes("429") || errStatus === 429) {
                 errorMsg = "The AI service is busy right now — please try again in a minute.";
             } else if (errMsg.includes("404") || errStatus === 404) {

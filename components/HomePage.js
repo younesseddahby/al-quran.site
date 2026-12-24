@@ -1,6 +1,7 @@
 import { t, getCurrentLanguage } from '../i18n.js';
 import { BookOpenIcon, ListenIcon, HadithIcon, ClockIcon, ShieldIcon, BeadsIcon, ChevronRightIcon, QuizIcon, BookmarkIcon, QiblaIcon, UsersIcon } from './Icons.js';
 import { fetchWithRetry } from '../utils/fetchUtils.js';
+import { fetchQuranEncListCached } from '../utils/quranEncCache.js';
 
 // --- HELPER FUNCTIONS ---
 const getGreeting = () => {
@@ -86,17 +87,16 @@ const getDailyAyah = async () => {
         let n = (dayOfYear() * 137) % 6236 + 1;
         let surahNumber = 1;
         while (n > AYAH_COUNTS[surahNumber - 1]) { n -= AYAH_COUNTS[surahNumber - 1]; surahNumber++; }
-        const [ayaRes, listRes] = await Promise.all([
+        const [ayaRes, list] = await Promise.all([
             fetchWithRetry(`https://quranenc.com/api/v1/translation/aya/${translationKey}/${surahNumber}/${n}`),
-            fetchWithRetry('https://quranenc.com/api/v1/translations/list').catch(() => null),
+            fetchQuranEncListCached(fetchWithRetry).catch(() => []),
         ]);
         const ayaData = await ayaRes.json();
         const r = ayaData.result;
         if (!r) return null;
         let attribution = null;
         let direction = 'ltr';
-        if (listRes) {
-            const list = (await listRes.json()).translations || [];
+        if (list?.length) {
             const meta = list.find(tr => tr.key === translationKey);
             if (meta) {
                 const name = (meta.title || '').split(' - ').slice(1).join(' - ') || meta.title;
