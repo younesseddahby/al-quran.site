@@ -324,8 +324,8 @@ const renderHadithBooks = (container, props = {}) => {
                     ${escapeHtml(hadithNumber)}
                 </div>
                 <div class="min-w-0">
-                    <h4 class="text-[11px] font-bold text-slate-900 capitalize tracking-tight truncate">${escapeHtml(state.selectedCollection.slug.replace('-', ' '))}</h4>
-                    <p class="text-[11px] font-bold text-slate-400 uppercase tracking-widest mt-0.5 truncate">${t('hadith')} ${escapeHtml(hadithNumber)}</p>
+                    <h4 class="text-[13px] font-bold text-slate-900 tracking-tight truncate">${escapeHtml(getCurrentLanguage() === 'ar' ? state.selectedCollection.name_ar : state.selectedCollection.name_en)}</h4>
+                    <p class="text-[12px] font-bold text-slate-600 mt-0.5 truncate">${t('hadith')} <bdi>${escapeHtml(hadithNumber)}</bdi>${hadith.grades?.[0]?.grade ? ` · <bdi>${escapeHtml(hadith.grades[0].grade)}</bdi>` : ''}</p>
                 </div>
             </div>
             <div class="flex items-center gap-1.5">
@@ -502,10 +502,10 @@ export const renderHadithViewer = (container, props = {}) => {
   let tab = props.jumpToHadith ? 'books' : (localStorage.getItem('hadith_tab') || 'topics');
   const draw = () => {
     container.innerHTML = `
-      <div class="w-full pt-6">
+      <div class="w-full max-w-6xl mx-auto pt-6">
         <div class="flex p-1 bg-slate-100 rounded-xl w-fit">
-          <button type="button" data-hadith-tab="topics" class="px-6 py-2 text-xs font-bold uppercase tracking-wider rounded-lg ${tab === 'topics' ? 'bg-white text-theme-600 shadow-sm' : 'text-slate-500'}">Topics</button>
-          <button type="button" data-hadith-tab="books" class="px-6 py-2 text-xs font-bold uppercase tracking-wider rounded-lg ${tab === 'books' ? 'bg-white text-theme-600 shadow-sm' : 'text-slate-500'}">Books</button>
+          <button type="button" data-hadith-tab="topics" class="px-6 py-2 text-xs font-bold uppercase tracking-wider rounded-lg ${tab === 'topics' ? 'bg-white text-theme-600 shadow-sm' : 'text-slate-500'}">${t('topics')}</button>
+          <button type="button" data-hadith-tab="books" class="px-6 py-2 text-xs font-bold uppercase tracking-wider rounded-lg ${tab === 'books' ? 'bg-white text-theme-600 shadow-sm' : 'text-slate-500'}">${t('books')}</button>
         </div>
       </div>
       <div id="hadith-tab-content"></div>`;

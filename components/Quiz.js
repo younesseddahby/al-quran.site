@@ -427,7 +427,7 @@ export const renderQuiz = (container, props) => {
         const BackIcon = isRtl ? ArrowRightIcon : ArrowLeftIcon;
 
         container.innerHTML = `
-            <div class="w-full quiz-wide space-y-8">
+            <div class="w-full max-w-4xl mx-auto space-y-8">
                 <div class="flex items-center justify-between mb-8">
                     <div class="flex items-center gap-4">
                         <button type="button" id="quiz-back-btn" aria-label="Back" class="p-2 rounded-full bg-white hover:bg-theme-100 text-slate-600 transition-all border border-slate-200">
@@ -534,9 +534,9 @@ export const renderQuiz = (container, props) => {
                 startBtn = document.createElement('button');
                 startBtn.id = 'start-quiz-btn';
                 startBtn.type = 'button';
-                startBtn.className = 'w-full mt-8 py-4 bg-theme-600 text-white font-bold rounded-xl shadow-sm hover:bg-theme-700 transition-all active:scale-95 flex items-center justify-center gap-3';
+                startBtn.className = 'btn-primary w-full mt-8 min-h-[52px] font-bold rounded-xl transition-all flex items-center justify-center gap-3';
                 startBtn.innerHTML = `${PlayIcon({className: 'w-5 h-5'})} ${t('startQuiz')}`;
-                container.querySelector('.quiz-wide').appendChild(startBtn);
+                container.querySelector('.max-w-4xl mx-auto').appendChild(startBtn);
             }
             startBtn.onclick = () => startQuiz(selectedLevel, selectedCategory);
         };
@@ -547,7 +547,7 @@ export const renderQuiz = (container, props) => {
         const leaderboardContainer = document.createElement('div');
         leaderboardContainer.className = 'mt-12';
         leaderboardContainer.innerHTML = renderLeaderboard();
-        container.querySelector('.quiz-wide').appendChild(leaderboardContainer);
+        container.querySelector('.max-w-4xl mx-auto').appendChild(leaderboardContainer);
     };
 
     const renderQuizView = () => {
@@ -688,7 +688,7 @@ export const renderQuiz = (container, props) => {
                         </div>
 
                         <div class="flex flex-col sm:flex-row gap-4 justify-center pt-4">
-                            <button type="button" id="retry-quiz-btn" class="flex-1 px-8 py-4 bg-theme-600 text-white font-bold rounded-xl shadow-sm hover:bg-theme-700 transition-all active:scale-95 flex items-center justify-center gap-2">
+                            <button type="button" id="retry-quiz-btn" class="btn-primary flex-1 px-8 min-h-[52px] font-bold rounded-xl transition-all flex items-center justify-center gap-2">
                                 ${RefreshIcon({className: 'w-5 h-5'})} ${t('tryAgain')}
                             </button>
                             <button type="button" id="finish-quiz-btn" class="flex-1 px-8 py-4 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition-all active:scale-95">

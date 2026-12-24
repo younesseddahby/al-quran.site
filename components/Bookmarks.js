@@ -16,7 +16,7 @@ export const renderBookmarks = (container, props) => {
     const render = () => {
         container.innerHTML = '';
         const wrapper = document.createElement('div');
-        wrapper.className = 'w-full py-8 space-y-8';
+        wrapper.className = 'w-full max-w-5xl mx-auto py-8 space-y-8';
 
         const quranCount = bookmarks.quran?.length || 0;
         const hadithCount = bookmarks.hadith?.length || 0;
@@ -30,7 +30,7 @@ export const renderBookmarks = (container, props) => {
                 <div class="flex items-center gap-4">
                     <button type="button" id="bookmarks-back-btn" class="p-2 -ml-1 rounded-xl bg-white hover:bg-theme-100 transition-all active:scale-90 flex items-center gap-1 text-slate-600 border border-slate-200">
                         ${BackIcon({className: "w-5 h-5"})}
-                        <span class="hidden sm:inline text-[11px] font-bold uppercase tracking-wider">${t('back')}</span>
+                        
                     </button>
                     <div>
                         <h1 class="text-2xl md:text-3xl font-bold font-display text-slate-900 tracking-tight">${t('bookmarks') || 'Bookmarks'}</h1>
@@ -39,16 +39,16 @@ export const renderBookmarks = (container, props) => {
                 </div>
                 
                 <div class="flex bg-white p-1 rounded-xl border border-slate-200 shadow-sm overflow-x-auto hide-scrollbar max-w-full">
-                    <button type="button" data-filter="all" class="filter-btn px-4 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all whitespace-nowrap ${state.activeFilter === 'all' ? 'bg-theme-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700'}">${t('all') || 'All'} (${totalCount})</button>
-                    <button type="button" data-filter="quran" class="filter-btn px-4 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all whitespace-nowrap ${state.activeFilter === 'quran' ? 'bg-theme-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700'}">${t('quran')} (${quranCount})</button>
-                    <button type="button" data-filter="hadith" class="filter-btn px-4 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all whitespace-nowrap ${state.activeFilter === 'hadith' ? 'bg-theme-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700'}">${t('hadith')} (${hadithCount})</button>
-                    <button type="button" data-filter="seerah" class="filter-btn px-4 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all whitespace-nowrap ${state.activeFilter === 'seerah' ? 'bg-theme-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700'}">${t('seerah')} (${seerahCount})</button>
-                    <button type="button" data-filter="sahaba" class="filter-btn px-4 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all whitespace-nowrap ${state.activeFilter === 'sahaba' ? 'bg-theme-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700'}">${t('sahabaStories') || 'Sahaba'} (${sahabaCount})</button>
-                    <button type="button" data-filter="stories" class="filter-btn px-4 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all whitespace-nowrap ${state.activeFilter === 'stories' ? 'bg-theme-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700'}">${t('prophetStories') || 'Stories'} (${storiesCount})</button>
+                    <button type="button" data-filter="all" class="filter-btn px-4 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all whitespace-nowrap ${state.activeFilter === 'all' ? 'btn-primary' : 'text-slate-500 hover:text-slate-700'}">${t('all') || 'All'} (${totalCount})</button>
+                    <button type="button" data-filter="quran" class="filter-btn px-4 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all whitespace-nowrap ${state.activeFilter === 'quran' ? 'btn-primary' : 'text-slate-500 hover:text-slate-700'}">${t('quran')} (${quranCount})</button>
+                    <button type="button" data-filter="hadith" class="filter-btn px-4 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all whitespace-nowrap ${state.activeFilter === 'hadith' ? 'btn-primary' : 'text-slate-500 hover:text-slate-700'}">${t('hadith')} (${hadithCount})</button>
+                    <button type="button" data-filter="seerah" class="filter-btn px-4 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all whitespace-nowrap ${state.activeFilter === 'seerah' ? 'btn-primary' : 'text-slate-500 hover:text-slate-700'}">${t('seerah')} (${seerahCount})</button>
+                    <button type="button" data-filter="sahaba" class="filter-btn px-4 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all whitespace-nowrap ${state.activeFilter === 'sahaba' ? 'btn-primary' : 'text-slate-500 hover:text-slate-700'}">${t('sahabaStories') || 'Sahaba'} (${sahabaCount})</button>
+                    <button type="button" data-filter="stories" class="filter-btn px-4 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all whitespace-nowrap ${state.activeFilter === 'stories' ? 'btn-primary' : 'text-slate-500 hover:text-slate-700'}">${t('prophetStories') || 'Stories'} (${storiesCount})</button>
                 </div>
             </div>
 
-            <div id="bookmarks-list" class="grid grid-cols-1 gap-4">
+            <div id="bookmarks-list" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 ${renderList()}
             </div>
         `;
@@ -56,6 +56,7 @@ export const renderBookmarks = (container, props) => {
         container.appendChild(wrapper);
 
         wrapper.querySelector('#bookmarks-back-btn')?.addEventListener('click', () => props.onBack?.());
+        wrapper.querySelectorAll('[data-bookmarks-go]').forEach(btn => btn.addEventListener('click', () => setActiveTab(btn.dataset.bookmarksGo)));
         wrapper.querySelectorAll('.filter-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 state.activeFilter = btn.dataset.filter;
@@ -94,8 +95,12 @@ export const renderBookmarks = (container, props) => {
                         ${BookmarkIcon({className: "w-10 h-10"})}
                     </div>
                     <div>
-                        <h3 class="text-lg font-bold text-slate-900">${t('noBookmarks') || 'No bookmarks yet'}</h3>
-                        <p class="text-slate-500 text-sm">${t('noBookmarksDescription') || 'Verses and hadiths you bookmark will appear here'}</p>
+                        <h3 class="text-lg font-bold text-slate-900">${t('noBookmarks')}</h3>
+                        <p class="text-slate-600 text-sm">${t('noBookmarksDescription')}</p>
+                    </div>
+                    <div class="flex flex-wrap justify-center gap-3">
+                        <button type="button" data-bookmarks-go="quran" class="btn-primary px-5 min-h-[44px] rounded-xl text-sm font-bold">${t('startReading')}</button>
+                        <button type="button" data-bookmarks-go="hadith" class="px-5 min-h-[44px] rounded-xl border border-slate-300 text-sm font-bold text-slate-700">${t('hadith')}</button>
                     </div>
                 </div>
             `;

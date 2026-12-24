@@ -23,7 +23,7 @@ export const renderProphetStories = (container, props) => {
     const render = () => {
         container.innerHTML = '';
         const wrapper = document.createElement('div');
-        wrapper.className = 'w-full space-y-6 pb-20';
+        wrapper.className = 'w-full max-w-5xl mx-auto space-y-6 pb-20';
 
         if (state.view === 'list') {
             renderListView(wrapper);
@@ -164,7 +164,7 @@ export const renderProphetStories = (container, props) => {
             </article>
 
             <div class="flex justify-center pt-12">
-                <button type="button" id="story-finish-btn" class="px-10 py-5 bg-theme-600 text-white rounded-2xl font-bold shadow-sm hover:bg-theme-700 transition-all active:scale-95 flex items-center gap-3">
+                <button type="button" id="story-finish-btn" class="btn-primary px-10 min-h-[52px] rounded-2xl font-bold transition-all flex items-center gap-3">
                     ${t('done') || 'Done'}
                     ${ChevronRightIcon({className: 'w-5 h-5 rtl:rotate-180'})}
                 </button>

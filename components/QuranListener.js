@@ -178,7 +178,7 @@ export const renderQuranListener = (container, cache, props) => {
                     <div class="flex items-center gap-3">
                         <button type="button" id="listener-reciters-back" class="p-2 -ml-2 rounded-full bg-white hover:bg-theme-100 transition-all active:scale-90 flex items-center gap-1 text-slate-600 border border-slate-200">
                             ${BackIcon({className: "w-5 h-5"})}
-                            <span class="hidden sm:inline text-xs font-bold uppercase tracking-wider">${t('back')}</span>
+                            
                         </button>
                         <div class="min-w-0">
                             <h2 class="text-2xl md:text-3xl font-bold text-slate-900 font-display tracking-tight truncate">${t('listen')}</h2>
@@ -277,7 +277,7 @@ export const renderQuranListener = (container, cache, props) => {
                     <div class="flex items-center gap-3 md:gap-5">
                         <button type="button" id="back-to-reciters" class="p-2 -ml-2 rounded-full bg-white hover:bg-theme-100 transition-all active:scale-90 flex items-center gap-1 text-slate-600 border border-slate-200">
                             ${BackIcon({className: "w-5 h-5"})}
-                            <span class="hidden sm:inline text-xs font-bold uppercase tracking-wider">${t('back')}</span>
+                            
                         </button>
                         <div class="min-w-0">
                             <h2 class="text-2xl md:text-3xl font-bold text-slate-900 font-display tracking-tight truncate">${escapeHtml(lang === 'ar' ? state.selectedReciter.name_ar : state.selectedReciter.name_en)}</h2>

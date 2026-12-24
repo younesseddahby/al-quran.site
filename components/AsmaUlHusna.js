@@ -115,10 +115,10 @@ export const renderAsmaUlHusna = (container, { navigateTo }) => {
 
     const render = () => {
         container.innerHTML = `
-            <div class="space-y-4 pt-1">
+            <div class="space-y-4 pt-1 max-w-6xl mx-auto">
                 <h2 class="text-2xl md:text-3xl font-bold text-slate-900 font-amiri">${t('asmaUlHusna')}</h2>
-                <input id="asma-search" type="text" aria-label="Search names" placeholder="${t('searchSurahPlaceholder')}" class="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-sm placeholder:text-slate-500 focus:outline-none focus:border-theme-600">
-                <div class="divide-y divide-slate-200/70">
+                <input id="asma-search" type="text" aria-label="Search names" placeholder="${t('searchSurahPlaceholder')}" class="w-full max-w-md px-4 py-3 bg-white border border-slate-300 rounded-xl text-sm placeholder:text-slate-500 focus:outline-none focus:border-theme-600">
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8">
                     ${ASMA_UL_HUSNA.map(renderNameCard).join('')}
                 </div>
             </div>
@@ -133,7 +133,7 @@ export const renderAsmaUlHusna = (container, { navigateTo }) => {
     };
 
     const renderNameCard = (name) => `
-        <button type="button" data-name-id="${name.id}" class="name-card w-full text-left flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2.5 cursor-pointer transition-colors">
+        <button type="button" data-name-id="${name.id}" class="name-card w-full text-start flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-3 border-b border-[#e4e7ec] cursor-pointer transition-colors">
             <span class="w-6 shrink-0 text-xs font-bold text-slate-500">${name.id}</span>
             <h3 class="font-amiri text-xl font-bold text-slate-800">${escapeHtml(name.name_ar)}</h3>
             <p class="text-sm text-slate-600 mt-1">${escapeHtml(name.transliteration)}</p>

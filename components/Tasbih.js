@@ -244,7 +244,7 @@ export const renderTasbih = (container, props = {}) => {
                                 </div>
                             </div>
 
-                            <button type="button" id="settings-done-btn" class="w-full mt-8 py-3 bg-theme-600 hover:bg-theme-700 text-white font-bold rounded-2xl shadow-sm transition-all active:scale-95">
+                            <button type="button" id="settings-done-btn" class="btn-primary w-full mt-8 min-h-[48px] font-bold rounded-2xl transition-all">
                                 ${t('done')}
                             </button>
                         </div>
@@ -270,7 +270,7 @@ export const renderTasbih = (container, props = {}) => {
                                 <button type="button" id="cancel-add-phrase-btn" class="flex-1 py-3 bg-slate-100 text-slate-600 font-bold rounded-2xl hover:bg-slate-200 transition-all">
                                     ${t('cancel')}
                                 </button>
-                                <button type="button" id="save-phrase-btn" class="flex-1 py-3 bg-theme-600 hover:bg-theme-700 text-white font-bold rounded-2xl shadow-sm transition-all">
+                                <button type="button" id="save-phrase-btn" class="btn-primary flex-1 min-h-[48px] font-bold rounded-2xl transition-all">
                                     ${t('save')}
                                 </button>
                             </div>

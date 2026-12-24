@@ -1,5 +1,5 @@
 import { t, getCurrentLanguage } from '../i18n.js';
-import { BookOpenIcon, ListenIcon, HadithIcon, ClockIcon, ShieldIcon, BeadsIcon, ChevronRightIcon, QuizIcon, BookmarkIcon, QiblaIcon, UsersIcon } from './Icons.js';
+import { BookOpenIcon, ListenIcon, HadithIcon, ClockIcon, ShieldIcon, BeadsIcon, ChevronRightIcon, QuizIcon, BookmarkIcon, QiblaIcon, UsersIcon, QuranIcon, SparklesIcon, CalendarIcon } from './Icons.js';
 import { fetchWithRetry } from '../utils/fetchUtils.js';
 import { fetchQuranEncListCached } from '../utils/quranEncCache.js';
 
@@ -44,7 +44,7 @@ const getPrayerTimes = async () => {
     const location = parseStored('prayerLocation');
     if (!location) return null;
 
-    const CACHE_KEY = `prayer_times_${location.city}`;
+    const CACHE_KEY = `prayer_times_v2_${location.city}`;
     const cachedData = localStorage.getItem(CACHE_KEY);
     const today = new Date().toISOString().split('T')[0];
 
@@ -54,7 +54,8 @@ const getPrayerTimes = async () => {
     }
 
     try {
-        const response = await fetchWithRetry(`https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(location.city)}&country=${encodeURIComponent(location.country || '')}`);
+        const method = /morocco|maroc|المغرب/i.test(location.country || '') || location.country_code === 'ma' ? 21 : 2;
+        const response = await fetchWithRetry(`https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(location.city)}&country=${encodeURIComponent(location.country || '')}&method=${method}`);
         const data = await response.json();
         if (data.code === 200) {
             localStorage.setItem(CACHE_KEY, JSON.stringify({ date: today, times: data.data }));
@@ -308,7 +309,7 @@ const renderContinueReading = (container) => {
 const renderDailyVerse = (container) => {
     const card = document.createElement('div');
     card.id = 'daily-ayah-widget';
-    card.className = 'arch-card block bg-white border border-[#e4e7ec] px-5 pb-6 pt-10 md:px-8 md:pt-14 text-center';
+    card.className = 'arch-card block w-full max-w-xl mx-auto bg-white border border-[#e4e7ec] px-5 pb-6 pt-10 md:px-8 md:pt-12 text-center';
     card.innerHTML = `
         <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-theme-700 mb-3">${t('verseOfTheDay')}</p>
         <p id="daily-ayah-arabic" dir="rtl" class="font-amiri text-2xl md:text-3xl leading-[2] text-center text-[#101828]"></p>
@@ -324,7 +325,7 @@ const renderDailyVerse = (container) => {
 const renderDailyHadith = (container) => {
     const card = document.createElement('div');
     card.id = 'daily-hadith-widget';
-    card.className = 'arch-card block bg-white border border-[#e4e7ec] px-5 pb-6 pt-10 md:px-8 md:pt-14 text-center';
+    card.className = 'arch-card block w-full max-w-xl mx-auto bg-white border border-[#e4e7ec] px-5 pb-6 pt-10 md:px-8 md:pt-12 text-center';
     card.innerHTML = `
         <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-theme-700 mb-3">${t('hadithOfTheDay')}</p>
         <p id="daily-hadith-text" class="text-base leading-relaxed text-[#101828]">...</p>
@@ -343,14 +344,14 @@ const renderExplore = (container) => {
 
     const linkGroups = [
         { title: t('sectionReadListen') || 'Read & Listen', items: [
-            { nav: 'quran', subNav: 'read', icon: BookOpenIcon({ className: 'w-5 h-5' }), title: t('readQuran'), desc: t('readQuranDesc') || 'Read the Holy Quran' },
+            { nav: 'quran', subNav: 'read', icon: QuranIcon({ className: 'w-5 h-5' }), title: t('readQuran'), desc: t('readQuranDesc') || 'Read the Holy Quran' },
             { nav: 'quran', subNav: 'listen', icon: ListenIcon({ className: 'w-5 h-5' }), title: t('exploreRecitations'), desc: t('exploreRecitationsDesc') },
         ]},
         { title: t('sectionLearn') || 'Learn', items: [
-            { nav: 'seerah', icon: BookOpenIcon({ className: 'w-5 h-5' }), title: t('prophetSeerah') || "Prophet's Seerah", desc: t('seerahHeroDesc') || 'Explore the life and legacy of the Prophet Muhammad (PBUH)' },
+            { nav: 'seerah', icon: CalendarIcon({ className: 'w-5 h-5' }), title: t('prophetSeerah') || "Prophet's Seerah", desc: t('seerahHeroDesc') || 'Explore the life and legacy of the Prophet Muhammad (PBUH)' },
             { nav: 'sahaba', icon: UsersIcon({ className: 'w-5 h-5' }), title: t('sahabaStories') || 'Sahaba Stories', desc: t('sahabaStoriesDesc') || 'Life of the Companions of the Prophet (PBUH)' },
             { nav: 'hadith', icon: HadithIcon({ className: 'w-5 h-5' }), title: t('discoverHadith'), desc: t('discoverHadithDesc') },
-            { nav: 'asma', icon: BookOpenIcon({ className: 'w-5 h-5' }), title: t('asmaUlHusna'), desc: t('asmaUlHusnaDesc') || 'The 99 Names of Allah' },
+            { nav: 'asma', icon: SparklesIcon({ className: 'w-5 h-5' }), title: t('asmaUlHusna'), desc: t('asmaUlHusnaDesc') || 'The 99 Names of Allah' },
             { nav: 'quiz', icon: QuizIcon({ className: 'w-5 h-5' }), title: t('islamicQuiz'), desc: t('testYourKnowledge') || 'Test your Islamic knowledge.' },
             { nav: 'library', icon: BookOpenIcon({ className: 'w-5 h-5' }), title: t('library') || 'Library', desc: t('libraryDesc') || 'Books, articles, audio lectures and videos from IslamHouse.' },
         ]},
@@ -368,7 +369,7 @@ const renderExplore = (container) => {
         groupLabel.textContent = group.title;
         container.appendChild(groupLabel);
         const grid = document.createElement('div');
-        grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3';
+        grid.className = `grid grid-cols-1 sm:grid-cols-2 gap-3 ${group.items.length > 2 ? 'lg:grid-cols-3 xl:grid-cols-4' : ''}`;
         grid.innerHTML = group.items.map((link) => `
             <button type="button" data-nav="${link.nav}" ${link.subNav ? `data-sub-nav="${link.subNav}"` : ''} class="surface-card p-4 flex items-center gap-3 text-left min-w-0 min-h-[72px]">
                 <div class="icon-square">
@@ -403,10 +404,10 @@ const renderProphetStoriesSection = (container) => {
 
     storiesContainer.innerHTML = prophets.map((p) => `
         <button type="button" data-nav="stories" data-prophet-id="${p.id}" class="py-2 text-center flex flex-col items-center gap-2 min-w-0">
-            <div class="w-11 h-11 rounded-full bg-theme-50 border border-theme-100 flex items-center justify-center text-theme-700 font-amiri text-lg">
+            <div class="w-14 h-14 md:w-16 md:h-16 rounded-full bg-theme-50 border border-theme-100 flex items-center justify-center text-theme-700 font-amiri text-base px-1 text-center leading-tight">
                 ${p.nameAr}
             </div>
-            <span class="text-[11px] font-bold text-slate-700 break-words">${getCurrentLanguage() === 'ar' ? p.nameAr : p.name}</span>
+            <span class="text-[12px] font-bold text-slate-700 break-words leading-tight min-h-[2lh]">${getCurrentLanguage() === 'ar' ? p.nameAr : p.name}</span>
         </button>
     `).join('');
 
@@ -431,10 +432,17 @@ export const renderHomePage = (container, props) => {
         if (getCurrentLanguage() === 'ar') homeWrapper.dir = 'rtl';
 
         renderGreeting(homeWrapper);
-        renderNextPrayerCard(homeWrapper, state);
-        renderContinueReading(homeWrapper);
-        const dailyVerseCard = renderDailyVerse(homeWrapper);
-        const dailyHadithCard = renderDailyHadith(homeWrapper);
+        const topRow = document.createElement('div');
+        topRow.className = 'grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch';
+        renderNextPrayerCard(topRow, state);
+        renderContinueReading(topRow);
+        if (topRow.children.length === 1) topRow.firstElementChild.classList.add('lg:col-span-2');
+        homeWrapper.appendChild(topRow);
+        const dailyRow = document.createElement('div');
+        dailyRow.className = 'grid grid-cols-1 lg:grid-cols-2 gap-4 items-start';
+        const dailyVerseCard = renderDailyVerse(dailyRow);
+        const dailyHadithCard = renderDailyHadith(dailyRow);
+        homeWrapper.appendChild(dailyRow);
 
         const exploreContainer = document.createElement('div');
         renderExplore(exploreContainer);

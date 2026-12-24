@@ -17,7 +17,7 @@ export const renderSeerah = (container, props) => {
     const render = () => {
         container.innerHTML = '';
         const wrapper = document.createElement('div');
-        wrapper.className = 'w-full py-6 space-y-8';
+        wrapper.className = 'w-full max-w-5xl mx-auto py-6 space-y-8';
 
         if (state.view === 'toc') {
             renderTOC(wrapper);
@@ -49,7 +49,7 @@ export const renderSeerah = (container, props) => {
                 </div>
 
                 ${state.bookmark ? `
-                    <button type="button" id="continue-reading-seerah" class="w-full p-4 bg-theme-600 text-white rounded-xl shadow-sm flex items-center justify-between group hover:bg-theme-600 transition-all active:scale-[0.98]">
+                    <button type="button" id="continue-reading-seerah" class="btn-primary w-full p-4 rounded-xl flex items-center justify-between group transition-all">
                         <div class="flex items-center gap-4">
                             <div class="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center">
                                 ${BookOpenIcon({className: "w-6 h-6"})}

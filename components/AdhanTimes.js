@@ -11,7 +11,19 @@ const parseStored = (key) => { try { return JSON.parse(localStorage.getItem(key)
 const prayerOrder = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
 
 export const renderAdhanTimes = (container, props = {}) => {
-    const savedLocation = parseStored('prayerLocation');
+    let savedLocation = parseStored('prayerLocation');
+    // Legacy storage sometimes held raw coordinates as the city name:
+    // never display those; reverse-geocode in the background instead.
+    if (savedLocation && /^-?\d+\.\d+,\s*-?\d+\.\d+$/.test(savedLocation.city || '')) {
+        const [lat, lon] = savedLocation.city.split(',').map(Number);
+        savedLocation = { ...savedLocation, city: t('currentLocation'), lat: savedLocation.lat || lat, lon: savedLocation.lon || lon };
+        fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${savedLocation.lat}&lon=${savedLocation.lon}&accept-language=${getCurrentLanguage()}`)
+            .then(r => r.json())
+            .then(data => {
+                const city = data.address?.city || data.address?.town || data.address?.village || data.address?.state;
+                if (city) localStorage.setItem('prayerLocation', JSON.stringify({ ...savedLocation, city, country: data.address?.country || savedLocation.country || '', country_code: data.address?.country_code || '' }));
+            }).catch(() => {});
+    }
     const isAutoLocation = localStorage.getItem('isAutoLocation') === 'true';
     const isRtl = getCurrentLanguage() === 'ar';
     const BackIcon = isRtl ? ArrowRightIcon : ArrowLeftIcon;
@@ -47,7 +59,7 @@ export const renderAdhanTimes = (container, props = {}) => {
         ` : '';
 
         container.innerHTML = `
-            <div class="space-y-6 w-full">
+            <div class="space-y-6 w-full max-w-3xl mx-auto">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
                         <h2 class="text-2xl md:text-3xl font-bold text-slate-900 font-display tracking-tight">${t('adhanAndPrayerTimes')}</h2>
@@ -62,7 +74,7 @@ export const renderAdhanTimes = (container, props = {}) => {
                             </div>
                             <div>
                                 <p class="text-sm font-bold text-slate-900 tracking-tight">${state.isAutoLocation ? t('autoLocation') : t('manualLocation')}</p>
-                                <p class="text-[11px] text-slate-500 uppercase tracking-widest font-bold mt-0.5">${state.isAutoLocation ? t('currentLocation') : t('manualLocation')}</p>
+                                <p class="text-[12px] text-slate-600 font-bold mt-0.5">${state.location?.city ? escapeHtml(state.location.city) : t('currentLocation')}</p>
                             </div>
                         </div>
                         <button type="button" id="auto-location-toggle" role="switch" aria-checked="${state.isAutoLocation}" aria-label="Auto location" class="w-12 h-6 shrink-0 rounded-full transition-colors relative ${state.isAutoLocation ? 'bg-theme-600 shadow-sm' : 'bg-slate-200'}">
@@ -71,7 +83,7 @@ export const renderAdhanTimes = (container, props = {}) => {
                     </div>
 
                     ${state.isAutoLocation ? locationInfo : `
-                        <form id="location-form" class="grid grid-cols-1 gap-4">
+                        <form id="location-form" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div class="relative">
                                 <label for="city" class="block text-[11px] font-bold text-slate-600 uppercase tracking-widest mb-1.5 ml-1">${t('city')}</label>
                                 <input type="text" id="city" value="${escapeHtml(state.location ? state.location.city : '')}" placeholder="${t('cityExample')}" class="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-theme-500/20 focus:border-theme-500 transition-colors text-sm font-medium placeholder:text-slate-500">
@@ -86,7 +98,7 @@ export const renderAdhanTimes = (container, props = {}) => {
                                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                                     ${t('useMyLocation') || 'Use My Location'}
                                 </button>
-                                <button type="submit" class="flex-1 px-5 py-3 bg-theme-600 text-white rounded-xl font-bold hover:bg-theme-700 transition-colors uppercase tracking-widest text-xs shadow-sm">${t('showTimes')}</button>
+                                <button type="submit" class="btn-primary flex-1 px-5 min-h-[44px] rounded-xl font-bold transition-colors uppercase tracking-widest text-xs sm:col-span-2">${t('showTimes')}</button>
                             </div>
                         </form>
                     `}
@@ -148,12 +160,12 @@ export const renderAdhanTimes = (container, props = {}) => {
 
                 // Perform reverse geocoding in background to get city name
                 try {
-                    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&accept-language=en`);
+                    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&accept-language=${getCurrentLanguage()}`);
                     const data = await res.json();
                     const city = data.address?.city || data.address?.town || data.address?.village || data.address?.suburb || data.address?.state || "Current Location";
                     const country = data.address?.country || "";
                     
-                    state.location = { city, country, lat: latitude, lon: longitude };
+                    state.location = { city, country, country_code: data.address?.country_code || '', lat: latitude, lon: longitude };
                     localStorage.setItem('prayerLocation', JSON.stringify(state.location));
                     
                     // Update UI with city name if prayer times are already loaded
@@ -171,7 +183,7 @@ export const renderAdhanTimes = (container, props = {}) => {
                 state.loading = false;
                 render();
             },
-            { timeout: 10000, enableHighAccuracy: true }
+            { timeout: 8000, enableHighAccuracy: false }
         );
     };
 
@@ -187,11 +199,14 @@ export const renderAdhanTimes = (container, props = {}) => {
         renderContent();
         
         try {
+            // Morocco method (21) for Moroccan locations; ISNA (2) otherwise.
+            const method = /morocco|maroc|المغرب/i.test(loc.country || '') || loc.country_code === 'ma'
+                || (loc.lat >= 27.6 && loc.lat <= 35.9 && loc.lon >= -17.1 && loc.lon <= -1.0) ? 21 : 2;
             let url = '';
             if (loc.lat && loc.lon) {
-                url = `https://api.aladhan.com/v1/timings?latitude=${loc.lat}&longitude=${loc.lon}&method=2`;
+                url = `https://api.aladhan.com/v1/timings?latitude=${loc.lat}&longitude=${loc.lon}&method=${method}`;
             } else {
-                url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(loc.city)}&country=${encodeURIComponent(loc.country)}&method=2`;
+                url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(loc.city)}&country=${encodeURIComponent(loc.country || '')}&method=${method}`;
             }
 
             const response = await fetchWithRetry(url);
@@ -320,13 +335,13 @@ export const renderAdhanTimes = (container, props = {}) => {
 
         contentContainer.innerHTML = `
             <div class="space-y-6">
-                <div class="arch-card text-center px-6 pb-8 pt-12 md:px-8 md:pt-16 bg-white border border-[#e4e7ec] relative overflow-hidden">
+                <div class="arch-card text-center max-w-2xl mx-auto px-6 pb-8 pt-12 md:px-8 md:pt-14 bg-white border border-[#e4e7ec] relative overflow-hidden">
                     <div class="absolute top-0 left-0 w-full h-0.5 bg-theme-500/20"></div>
                     <h3 class="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">${escapeHtml(t('prayerTimesFor', { location: locationString }))}</h3>
                     <p class="text-[11px] text-slate-500 mt-1 uppercase tracking-widest font-bold">${escapeHtml(t('calculationMethod', { method: meta?.method?.name || '' }))}</p>
                     <div id="countdown-container" class="mt-6 p-4 bg-white rounded-xl border border-slate-200 inline-block"></div>
                 </div>
-                <div class="divide-y divide-slate-200/70">
+                <div class="divide-y divide-slate-200/70 max-w-2xl mx-auto">
                     ${prayerOrder.map(prayer => `
                         <div id="prayer-${prayer}" class="prayer-card py-4 text-center transition-colors group">
                             <p class="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-3 group-hover:text-theme-500 transition-colors">${t(`prayer_${prayer}`)}</p>

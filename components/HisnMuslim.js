@@ -392,7 +392,7 @@ export const renderHisnMuslim = (container) => {
 
     const renderCategories = () => {
         container.innerHTML = `
-            <div class="space-y-6 fade-in">
+            <div class="space-y-6 max-w-5xl mx-auto">
                 <div class="flex flex-col gap-1">
                     <h2 class="text-xl md:text-2xl font-bold text-slate-900 font-display tracking-tight">${t('hisnMuslim')}</h2>
                     <p class="text-[11px] text-slate-500 font-medium">${t('hisnMuslimDesc')}</p>
@@ -409,7 +409,7 @@ export const renderHisnMuslim = (container) => {
                             </div>
                             <div class="relative z-10">
                                 <h3 class="text-base font-bold text-slate-900 font-amiri group-hover:text-theme-600 transition-colors leading-tight">${category.title_ar}</h3>
-                                <p class="text-[11px] text-slate-500 mt-0.5 font-bold uppercase tracking-wider opacity-80">${category.title_en}</p>
+                                ${getCurrentLanguage() !== 'ar' ? `<p class="text-[12px] text-slate-600 mt-0.5 font-bold">${category.title_en}</p>` : ''}
                             </div>
                             <div class="absolute bottom-3 right-3 opacity-0 group-hover:opacity-100 transition-all duration-500 translate-x-4 group-hover:translate-x-0">
                                 <div class="w-6 h-6 rounded-full bg-theme-500/10 flex items-center justify-center text-theme-600">
@@ -438,7 +438,7 @@ export const renderHisnMuslim = (container) => {
         const BackIcon = isRtl ? ArrowRightIcon : ArrowLeftIcon;
 
         container.innerHTML = `
-            <div class="space-y-6 fade-in">
+            <div class="space-y-6 max-w-5xl mx-auto">
                 <div class="flex items-center gap-3 mb-6 sticky top-16 md:top-20 z-30 glass py-2 -mx-4 px-4 sm:mx-0 sm:px-0 border-b border-slate-200/50">
                     <button id="hisn-back-btn" class="p-1.5 rounded-xl glass hover:bg-theme-100 text-slate-900 transition-all active:scale-90 flex items-center gap-1 border border-slate-200 shadow-sm">
                         ${BackIcon({className: 'w-4 h-4'})}
@@ -450,7 +450,7 @@ export const renderHisnMuslim = (container) => {
                     </div>
                 </div>
 
-                <div class="space-y-4">
+                <div class="space-y-4 max-w-3xl mx-auto">
                     ${cat.duas.map((dua, index) => `
                         <div class="glass-card rounded-2xl shadow-sm border border-slate-200/50 overflow-hidden group hover:border-theme-500/30 transition-all duration-300">
                             <div class="p-4 md:p-5 space-y-4">
