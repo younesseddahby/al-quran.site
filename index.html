@@ -229,28 +229,28 @@
       /* Font sizing globals - Enhanced for better readability */
       :root {
         --arabic-size: 1.4rem;
-        --line-height: 2.4;
+        --line-height: 2.05;
       }
-      .font-size-x-small { --arabic-size: 1.1rem; --line-height: 1.8; }
-      .font-size-small { --arabic-size: 1.4rem; --line-height: 2.4; }
-      .font-size-medium { --arabic-size: 1.8rem; --line-height: 2.8; }
-      .font-size-large { --arabic-size: 2.2rem; --line-height: 3.2; }
-      .font-size-x-large { --arabic-size: 2.8rem; --line-height: 3.8; }
-      .font-size-xx-large { --arabic-size: 3.5rem; --line-height: 4.5; }
-      .font-size-xxx-large { --arabic-size: 4.5rem; --line-height: 5.5; }
+      .font-size-x-small { --arabic-size: 1.1rem; --line-height: 2.05; }
+      .font-size-small { --arabic-size: 1.4rem; --line-height: 2.05; }
+      .font-size-medium { --arabic-size: 1.8rem; --line-height: 2.05; }
+      .font-size-large { --arabic-size: 2.2rem; --line-height: 2.05; }
+      .font-size-x-large { --arabic-size: 2.8rem; --line-height: 2.05; }
+      .font-size-xx-large { --arabic-size: 3.5rem; --line-height: 2.05; }
+      .font-size-xxx-large { --arabic-size: 4.5rem; --line-height: 2.05; }
 
       @media (min-width: 768px) {
         :root {
           --arabic-size: 1.8rem;
-          --line-height: 2.8;
+          --line-height: 2.05;
         }
-        .font-size-x-small { --arabic-size: 1.2rem; --line-height: 2.2; }
-        .font-size-small { --arabic-size: 1.5rem; --line-height: 2.5; }
-        .font-size-medium { --arabic-size: 1.9rem; --line-height: 2.9; }
-        .font-size-large { --arabic-size: 2.4rem; --line-height: 3.4; }
-        .font-size-x-large { --arabic-size: 3rem; --line-height: 4; }
-        .font-size-xx-large { --arabic-size: 3.8rem; --line-height: 4.8; }
-        .font-size-xxx-large { --arabic-size: 4.8rem; --line-height: 5.8; }
+        .font-size-x-small { --arabic-size: 1.2rem; --line-height: 2.05; }
+        .font-size-small { --arabic-size: 1.5rem; --line-height: 2.05; }
+        .font-size-medium { --arabic-size: 1.9rem; --line-height: 2.05; }
+        .font-size-large { --arabic-size: 2.4rem; --line-height: 2.05; }
+        .font-size-x-large { --arabic-size: 3rem; --line-height: 2.05; }
+        .font-size-xx-large { --arabic-size: 3.8rem; --line-height: 2.05; }
+        .font-size-xxx-large { --arabic-size: 4.8rem; --line-height: 2.05; }
       }
 
       .quran-arabic-text {
@@ -259,15 +259,10 @@
         direction: rtl;
         text-align: justify;
         text-align-last: center;
-        word-spacing: 4px;
+        word-spacing: 0.1em;
         text-justify: inter-word;
       }
 
-      @media (min-width: 768px) {
-        .quran-arabic-text {
-          word-spacing: 8px;
-        }
-      }
 
       /* Toast Styles */
       #toast-container {

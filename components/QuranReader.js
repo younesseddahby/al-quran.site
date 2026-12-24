@@ -578,7 +578,7 @@ export const renderQuranReader = (container, cache, props) => {
         // present exactly in Arabic-only mode and restored when toggling
         // back, or Uthmani glyphs fall back to a Latin font (tofu boxes).
         container.classList.toggle('quran-arabic-text', arabicOnlyMode);
-        container.classList.toggle('space-y-1', !arabicOnlyMode);
+        container.classList.toggle('ayah-blocks', !arabicOnlyMode);
 
         // If we already have ayahs and we're not in a fresh processing state, don't re-render
         if (container.querySelectorAll('.ayah-item').length > 0 && !state.processing) {
@@ -604,13 +604,13 @@ export const renderQuranReader = (container, cache, props) => {
                           data-num="${a.numberInSurah}" 
                           data-ayah-number="${a.numberInSurah}">
                         ${a.text} 
-                        <span class="ayah-marker inline-flex items-center justify-center relative mx-1.5 translate-y-[-0.15em] select-none group/ayah">
-                            <svg class="w-9 h-9 text-theme-600/30 group-hover/ayah:text-theme-500 transition-colors" viewBox="0 0 32 32" fill="none">
+                        <span class="ayah-marker select-none group/ayah">
+                            <svg class="ayah-marker-svg text-theme-600/30 group-hover/ayah:text-theme-500 transition-colors" viewBox="0 0 32 32" fill="none">
                                 <path d="M16 2L19 7L24 7L24 12L29 15L24 18L24 23L19 23L16 28L13 23L8 23L8 18L3 15L8 12L8 7L13 7L16 2Z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
                                 <path d="M16 6L18 10L22 10L20 13L22 16L19 19L16 23L13 19L10 16L12 13L10 10L13 10L16 6Z" fill="currentColor" fill-opacity="0.15" />
                                 <circle cx="16" cy="16" r="11" stroke="currentColor" stroke-width="0.3" stroke-dasharray="2 2" class="opacity-50" />
                             </svg>
-                            <span class="absolute inset-0 flex items-center justify-center text-[11px] font-bold font-sans text-theme-700 group-hover/ayah:text-theme-600 transition-colors">
+                            <span class="ayah-marker-num font-bold font-sans text-theme-700 group-hover/ayah:text-theme-600 transition-colors">
                                 ${a.numberInSurah.toLocaleString('ar-EG')}
                             </span>
                         </span>
@@ -621,12 +621,12 @@ export const renderQuranReader = (container, cache, props) => {
                 html = batch.map((a, i) => {
                     const isBookmarked = (props.bookmarks?.quran || []).some(b => b.id === `${state.pageData.number}:${a.numberInSurah}`);
                     return `
-                    <div class="ayah-item group p-0 md:p-0.5 rounded-md border border-transparent hover:border-theme-500/20 hover:bg-theme-50/30 transition-colors cursor-pointer ${state.ayahTouched && state.activeAyah == a.numberInSurah ? 'bg-theme-50 border-theme-500/30' : ''}" 
+                    <div class="ayah-item ayah-block ${displayMode === 'translation' ? 'no-arabic' : ''} group rounded-md border border-transparent hover:border-theme-500/20 hover:bg-theme-50/30 transition-colors cursor-pointer ${state.ayahTouched && state.activeAyah == a.numberInSurah ? 'bg-theme-50 border-theme-500/30' : ''}" 
                          style="animation-delay: ${i * 30}ms"
                          data-num="${a.numberInSurah}" 
                          data-ayah-number="${a.numberInSurah}">
-                        <div class="flex items-start justify-between gap-1 mb-0.5">
-                            <div class="flex items-center gap-1">
+                        <div class="ayah-head">
+                            <div class="ayah-actions">
                                 <span class="ayah-num-badge w-6 h-6 flex-shrink-0 flex items-center justify-center bg-slate-100 rounded-md text-[11px] md:text-[11px] font-bold text-slate-600 transition-colors">${a.numberInSurah}</span>
                                 <button aria-label="Bookmark ayah ${a.numberInSurah}" class="bookmark-ayah-btn min-w-[44px] min-h-[44px] flex items-center justify-center rounded-md hover:bg-theme-100 text-slate-500 hover:text-theme-600 transition-colors" data-surah="${state.pageData.number}" data-ayah="${a.numberInSurah}">
                                     ${isBookmarked ? BookmarkSolidIcon({className: "w-3.5 h-3.5 md:w-4 md:h-4 text-theme-600"}) : BookmarkIcon({className: "w-3.5 h-3.5 md:w-4 md:h-4"})}
@@ -634,14 +634,14 @@ export const renderQuranReader = (container, cache, props) => {
                                 <button aria-label="Play ayah ${a.numberInSurah}" class="play-ayah-btn min-w-[44px] min-h-[44px] flex items-center justify-center rounded-md hover:bg-theme-100 text-slate-500 hover:text-theme-600 transition-colors text-sm" data-surah="${state.pageData.number}" data-ayah="${a.numberInSurah}">▶</button>
                             </div>
                             ${displayMode !== 'translation' ? `
-                                <p dir="rtl" class="quran-arabic-text text-right leading-[1.9] text-slate-800">${a.text}</p>
+                                <p dir="rtl" class="quran-arabic-text ayah-arabic text-slate-800">${a.text}</p>
                             ` : ''}
                         </div>
                         ${displayMode !== 'arabic' ? `
-                            <p dir="${state.pageData?.direction || 'ltr'}" class="text-[15px] md:text-base text-slate-600 font-serif leading-relaxed ${state.pageData?.direction === 'rtl' ? 'text-right' : 'text-left'}">
+                            <p dir="${state.pageData?.direction || 'ltr'}" class="ayah-translation text-slate-600 font-serif ${state.pageData?.direction === 'rtl' ? 'text-right' : 'text-left'}">
                                 ${escapeHtml(a.translation || '')}
                             </p>
-                            ${a.footnotes ? `<p dir="${state.pageData?.direction || 'ltr'}" class="text-[13px] md:text-sm text-slate-500 leading-relaxed ${state.pageData?.direction === 'rtl' ? 'text-right' : 'text-left'} mt-1 whitespace-pre-line">${escapeHtml(a.footnotes)}</p>` : ''}
+                            ${a.footnotes ? `<p dir="${state.pageData?.direction || 'ltr'}" class="ayah-footnotes text-slate-500 ${state.pageData?.direction === 'rtl' ? 'text-right' : 'text-left'} whitespace-pre-line">${escapeHtml(a.footnotes)}</p>` : ''}
                         ` : ''}
                     </div>
                 `}).join('');
@@ -1001,7 +1001,7 @@ export const renderQuranReader = (container, cache, props) => {
             <div class="pb-16 md:pb-20 w-full ${fontSizeClass} ${fontClass}" id="reader-scroll-container">
                 <div class="max-w-3xl mx-auto px-4 md:px-6 relative">
                     <div class="text-center mb-2 md:mb-4 pt-4">
-                         ${(s.number !== 1 && s.number !== 9) ? `<p class="font-amiri text-xl md:text-3xl text-slate-900 leading-relaxed">بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ</p>` : ''}
+                         ${(s.number !== 1 && s.number !== 9) ? `<p class="reader-basmala font-amiri text-xl md:text-3xl text-slate-900">بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ</p>` : ''}
                     </div>
                     <div class="quran-arabic-text select-none text-slate-800" id="ayah-container">
                         ${state.processing ? '<div class="processing-spinner-wrap flex justify-center py-20">' + createSpinner(t('loading')).innerHTML + '</div>' : ''}

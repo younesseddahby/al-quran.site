@@ -259,3 +259,68 @@ input:focus, select:focus, textarea:focus { outline-color: var(--b-royal); }
    eyebrow/uppercase labels when the UI is Arabic. */
 [dir="rtl"] .uppercase, [dir="rtl"] [class*="tracking-"] { letter-spacing: 0 !important; }
 .bidi-isolate { unicode-bidi: isolate; }
+
+/* Reading rhythm — exact, one system for every display mode.
+   Plain CSS only (no Tailwind utilities decide spacing here).
+   Arabic: line-height 2.05 at EVERY font size (index.html
+   --line-height), so leading scales proportionally with the
+   glyphs and diacritics never clip or drift apart. */
+#ayah-container { margin: 0; padding: 0; }
+.reader-basmala { margin: 0; line-height: 2.05; }
+
+/* Block modes (Arabic+translation / Translation): identical
+   padding every ayah, hairline between ayahs, no margins
+   anywhere else — the gap is always the same. */
+#ayah-container.ayah-blocks { display: block; }
+.ayah-block {
+  margin: 0;
+  padding: 20px 12px 22px;
+  border-bottom: 1px solid var(--b-line);
+  box-sizing: border-box;
+}
+.ayah-block:last-child { border-bottom: none; }
+.ayah-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 12px; margin: 0;
+}
+.ayah-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.ayah-arabic {
+  flex: 1 1 auto; min-width: 0; margin: 0;
+  line-height: 2.05;
+  text-align: justify; text-align-last: right;
+}
+/* Translation sits close under its own ayah; the clear gap is
+   between ayahs (block padding + hairline), never inside one. */
+.ayah-translation {
+  margin: 10px 0 0;
+  font-size: 15px; line-height: 1.75;
+}
+@media (min-width: 768px) { .ayah-translation { font-size: 16px; } }
+.ayah-block.no-arabic .ayah-translation { margin-top: 2px; }
+.ayah-footnotes {
+  margin: 6px 0 0;
+  font-size: 13px; line-height: 1.7;
+}
+@media (min-width: 768px) { .ayah-footnotes { font-size: 14px; } }
+
+/* Arabic-only flowing mode: same 2.05 leading, justified like a
+   mushaf page. The ayah marker scales in em with the font size
+   so it can never stretch one line taller than the others. */
+#ayah-container.quran-arabic-text {
+  line-height: 2.05;
+  text-align: justify; text-align-last: center;
+  word-spacing: 0.1em;
+}
+.ayah-marker {
+  position: relative; display: inline-flex;
+  align-items: center; justify-content: center;
+  width: 1.35em; height: 1.35em;
+  margin-inline: 0.18em;
+  vertical-align: -0.3em;
+}
+.ayah-marker-svg { width: 100%; height: 100%; display: block; }
+.ayah-marker-num {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.36em; line-height: 1;
+}
