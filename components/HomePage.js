@@ -249,7 +249,7 @@ const renderGreeting = (container) => {
     block.className = 'islamic-hero border border-[#e4e7ec] rounded-2xl px-5 py-8 md:py-12 text-center overflow-hidden';
     const lastRead = getLastRead();
     block.innerHTML = `
-        <p dir="rtl" class="font-amiri text-4xl md:text-6xl leading-[1.9] text-theme-700">ٱقْرَأْ بِٱسْمِ رَبِّكَ</p>
+        <p dir="rtl" class="font-amiri text-[28px] sm:text-4xl md:text-6xl leading-[1.9] text-theme-700">ٱقْرَأْ بِٱسْمِ رَبِّكَ ٱلَّذِى خَلَقَ</p>
         <h1 class="text-3xl md:text-5xl font-bold text-[#101828] tracking-tight mt-3"><bdi dir="${getCurrentLanguage() === 'ar' ? 'rtl' : 'ltr'}">${t('welcomeMessage')}</bdi></h1>
         <p class="text-sm md:text-base text-slate-600 font-medium mt-3"><bdi>${getGreeting()}</bdi> · <bdi>${now.toLocaleDateString(getCurrentLanguage(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</bdi> · <bdi id="hijri-date">...</bdi></p>
         <button type="button" data-nav="quran" ${lastRead ? `data-surah="${lastRead.surah}" data-ayah="${lastRead.ayah}"` : 'data-sub-nav="read"'} class="btn-primary mt-6 px-6 min-h-[44px] rounded-full text-sm font-bold">${lastRead ? t('continueReading') : t('startReading')}</button>
@@ -356,18 +356,20 @@ const renderContinueReading = (container) => {
 const renderDailyVerse = (container) => {
     const card = document.createElement('div');
     card.id = 'daily-ayah-widget';
-    card.className = 'arch-card daily-card flex flex-col items-center justify-start bg-white border border-[#e4e7ec] px-5 pb-6 pt-10 md:px-8 md:pt-12 text-center';
+    card.className = 'daily-card';
     // Inline sizing: the width cap must hold even if a stale stylesheet or
     // the Tailwind CDN sheet wins the cascade (rounds 2-3 CSS caps did not
     // reach the rendered cards in Youness's browser).
     card.style.cssText = 'width:100%;max-width:min(560px,100%);min-width:0;height:auto;min-height:0;box-sizing:border-box;margin-inline:auto;justify-self:center;overflow-wrap:anywhere;';
     card.innerHTML = `
-        <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-theme-700 mb-3">${t('verseOfTheDay')}</p>
-        <p id="daily-ayah-arabic" dir="rtl" class="font-amiri text-2xl md:text-3xl leading-[2] text-center text-[#101828]"></p>
-        <p id="daily-ayah-text" class="text-base leading-relaxed text-slate-600 mt-3">...</p>
-        <p id="daily-ayah-ref" class="text-xs text-slate-500 font-medium mt-3"></p>
-        <p id="daily-ayah-attribution" class="text-[11px] text-slate-500 mt-1"></p>
-        <button type="button" id="daily-ayah-share" class="mt-4 px-4 min-h-[44px] bg-white border border-[#e4e7ec] rounded-full text-[12px] font-bold text-slate-600">${t('share')}</button>
+        <div class="daily-card-band"><span class="daily-card-label"><span class="diamond-dot" aria-hidden="true"></span>${t('verseOfTheDay')}</span></div>
+        <div class="daily-card-body">
+            <p id="daily-ayah-arabic" dir="rtl" class="font-amiri text-2xl md:text-3xl leading-[2] text-center text-[#101828]"></p>
+            <p id="daily-ayah-text" class="text-base leading-relaxed text-slate-600 mt-3">...</p>
+            <p id="daily-ayah-ref" class="text-xs text-slate-500 font-medium mt-3"></p>
+            <p id="daily-ayah-attribution" class="text-[11px] text-slate-500 mt-1"></p>
+            <button type="button" id="daily-ayah-share" class="daily-share-btn">${t('share')}</button>
+        </div>
     `;
     container.appendChild(card);
     return card;
@@ -376,14 +378,16 @@ const renderDailyVerse = (container) => {
 const renderDailyHadith = (container) => {
     const card = document.createElement('div');
     card.id = 'daily-hadith-widget';
-    card.className = 'arch-card daily-card flex flex-col items-center justify-start bg-white border border-[#e4e7ec] px-5 pb-6 pt-10 md:px-8 md:pt-12 text-center';
+    card.className = 'daily-card';
     card.style.cssText = 'width:100%;max-width:min(560px,100%);min-width:0;height:auto;min-height:0;box-sizing:border-box;margin-inline:auto;justify-self:center;overflow-wrap:anywhere;';
     card.innerHTML = `
-        <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-theme-700 mb-3">${t('hadithOfTheDay')}</p>
-        <p id="daily-hadith-text" class="text-base leading-relaxed text-[#101828]">...</p>
-        <p id="daily-hadith-ref" class="text-xs text-slate-500 font-medium mt-3"></p>
-        <p class="text-[12px] text-slate-600 mt-1"><bdi dir="ltr">${sourceLineHtml('HadeethEnc.com')}</bdi></p>
-        <button type="button" id="daily-hadith-share" class="mt-4 px-4 min-h-[44px] bg-white border border-[#e4e7ec] rounded-full text-[12px] font-bold text-slate-600">${t('share')}</button>
+        <div class="daily-card-band"><span class="daily-card-label"><span class="diamond-dot" aria-hidden="true"></span>${t('hadithOfTheDay')}</span></div>
+        <div class="daily-card-body">
+            <p id="daily-hadith-text" class="text-[17px] leading-[1.9] text-[#101828]">...</p>
+            <p id="daily-hadith-ref" class="text-xs text-slate-500 font-medium mt-3"></p>
+            <p class="text-[12px] text-slate-600 mt-1"><bdi dir="ltr">${sourceLineHtml('HadeethEnc.com')}</bdi></p>
+            <button type="button" id="daily-hadith-share" class="daily-share-btn">${t('share')}</button>
+        </div>
     `;
     container.appendChild(card);
     return card;
@@ -494,7 +498,7 @@ export const renderHomePage = (container, props) => {
         dailyRow.className = 'daily-row';
         // Inline row sizing; only the column count lives in CSS (.daily-row
         // media query) so mobile stays single-column full width.
-        dailyRow.style.cssText = 'display:grid;gap:24px;width:100%;max-width:1160px;min-width:0;margin-inline:auto;justify-content:center;justify-items:center;align-items:start;box-sizing:border-box;';
+        dailyRow.style.cssText = 'display:grid;gap:24px;width:100%;max-width:1160px;min-width:0;margin-inline:auto;justify-content:center;justify-items:center;align-items:stretch;box-sizing:border-box;';
         const dailyVerseCard = renderDailyVerse(dailyRow);
         const dailyHadithCard = renderDailyHadith(dailyRow);
         homeWrapper.appendChild(dailyRow);

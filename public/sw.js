@@ -2,7 +2,7 @@
 // Strategy: network-first HTML (never trap users on a stale bundle),
 // stale-while-revalidate for same-origin assets and QuranEnc/alquran APIs
 // (last surahs/translations stay readable offline), cache-first audio.
-const VERSION = 'v21-2026-12-24-footer-restore';
+const VERSION = 'v22-2026-12-24-daily-cards';
 const SHELL_CACHE = `al-quran-shell-${VERSION}`;
 const RUNTIME_CACHE = `al-quran-runtime-${VERSION}`;
 const AUDIO_CACHE = `al-quran-audio-${VERSION}`;
