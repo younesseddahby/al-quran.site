@@ -64,46 +64,106 @@ const getPrayerTimes = async () => {
     }
 };
 
+// Ayah counts per surah, to map a global ayah number to surah:ayah.
+const AYAH_COUNTS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+const dayOfYear = () => {
+    const start = new Date(new Date().getFullYear(), 0, 0);
+    return Math.floor((new Date() - start) / 86400000);
+};
+
+// Verse of the day from QuranEnc (IslamHouse terms: full text verbatim,
+// attribution shown, free, latest version live, errors to
+// admin@islamhouse.com).
 const getDailyAyah = async () => {
-    const CACHE_KEY = 'daily_ayah';
-    const cachedData = localStorage.getItem(CACHE_KEY);
     const today = new Date().toISOString().split('T')[0];
-    const lang = getCurrentLanguage();
-    const edition = lang === 'ar' ? 'quran-uthmani' : (lang === 'id' ? 'id.indonesian' : (lang === 'tr' ? 'tr.diyanet' : 'en.asad'));
-
-    if (cachedData) {
-        const { date, ayah, lang: cachedLang } = JSON.parse(cachedData);
-        if (date === today && cachedLang === lang) return ayah;
-    }
-
+    const translationKey = localStorage.getItem('quranenc_translation') || 'english_rwwad';
+    const CACHE_KEY = 'daily_ayah_quranenc';
     try {
-        // Use day of year to get a consistent random ayah for the day (1 to 6236)
-        const start = new Date(new Date().getFullYear(), 0, 0);
-        const diff = new Date() - start;
-        const oneDay = 1000 * 60 * 60 * 24;
-        const dayOfYear = Math.floor(diff / oneDay);
-
-        // Pseudo-random but consistent for the day
-        const ayahNumber = (dayOfYear * 137) % 6236 + 1;
-
-        const response = await fetchWithRetry(`https://api.alquran.cloud/v1/ayah/${ayahNumber}/${edition}`);
-        const data = await response.json();
-
-        if (data.code === 200) {
-            const ayahData = {
-                text: data.data.text,
-                surahName: lang === 'ar' ? data.data.surah.name : data.data.surah.englishName,
-                surahNumber: data.data.surah.number,
-                numberInSurah: data.data.numberInSurah
-            };
-            localStorage.setItem(CACHE_KEY, JSON.stringify({ date: today, ayah: ayahData, lang }));
-            return ayahData;
+        const cached = JSON.parse(localStorage.getItem(CACHE_KEY));
+        if (cached?.date === today && cached?.key === translationKey) return cached.ayah;
+    } catch (e) {}
+    try {
+        let n = (dayOfYear() * 137) % 6236 + 1;
+        let surahNumber = 1;
+        while (n > AYAH_COUNTS[surahNumber - 1]) { n -= AYAH_COUNTS[surahNumber - 1]; surahNumber++; }
+        const [ayaRes, listRes] = await Promise.all([
+            fetchWithRetry(`https://quranenc.com/api/v1/translation/aya/${translationKey}/${surahNumber}/${n}`),
+            fetchWithRetry('https://quranenc.com/api/v1/translations/list').catch(() => null),
+        ]);
+        const ayaData = await ayaRes.json();
+        const r = ayaData.result;
+        if (!r) return null;
+        let attribution = null;
+        let direction = 'ltr';
+        if (listRes) {
+            const list = (await listRes.json()).translations || [];
+            const meta = list.find(tr => tr.key === translationKey);
+            if (meta) {
+                const name = (meta.title || '').split(' - ').slice(1).join(' - ') || meta.title;
+                attribution = `${name}, version ${meta.version}. Source: QuranEnc.com`;
+                direction = meta.direction || 'ltr';
+            }
         }
-        return null;
+        const ayah = {
+            arabic: r.arabic_text,
+            text: r.translation,
+            footnotes: r.footnotes || '',
+            surahNumber,
+            numberInSurah: n,
+            attribution,
+            direction,
+        };
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify({ date: today, key: translationKey, ayah })); } catch (e) {}
+        return ayah;
     } catch (e) {
         console.error("Failed to fetch daily ayah:", e);
         return null;
     }
+};
+
+// Hadith of the day from HadeethEnc, rotating through Virtues & Manners
+// (category 5). Same IslamHouse terms; Source: HadeethEnc.com shown.
+const getDailyHadith = async () => {
+    const today = new Date().toISOString().split('T')[0];
+    const ui = getCurrentLanguage();
+    const lang = ['en', 'fr', 'es', 'ar'].includes(localStorage.getItem('hadeethenc_lang'))
+        ? localStorage.getItem('hadeethenc_lang')
+        : (['en', 'fr', 'es', 'ar'].includes(ui) ? ui : 'en');
+    const CACHE_KEY = 'daily_hadith_hadeethenc';
+    try {
+        const cached = JSON.parse(localStorage.getItem(CACHE_KEY));
+        if (cached?.date === today && cached?.lang === lang) return cached.hadith;
+    } catch (e) {}
+    try {
+        const firstRes = await fetchWithRetry(`https://hadeethenc.com/api/v1/hadeeths/list/?language=${lang}&category_id=5&page=1&per_page=1`);
+        const first = await firstRes.json();
+        const total = parseInt(first.meta?.total_items || '0');
+        if (!total) return null;
+        const index = (dayOfYear() * 47) % total;
+        const pageRes = await fetchWithRetry(`https://hadeethenc.com/api/v1/hadeeths/list/?language=${lang}&category_id=5&page=${index + 1}&per_page=1`);
+        const page = await pageRes.json();
+        const id = page.data?.[0]?.id;
+        if (!id) return null;
+        const oneRes = await fetchWithRetry(`https://hadeethenc.com/api/v1/hadeeths/one/?language=${lang}&id=${id}`);
+        const h = await oneRes.json();
+        if (!h?.hadeeth) return null;
+        const hadith = { title: h.title, text: h.hadeeth, attribution: h.attribution, grade: h.grade, lang };
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify({ date: today, lang, hadith })); } catch (e) {}
+        return hadith;
+    } catch (e) {
+        console.error("Failed to fetch daily hadith:", e);
+        return null;
+    }
+};
+
+const shareText = async (title, text) => {
+    if (navigator.share) {
+        try { await navigator.share({ title, text }); return; } catch (e) {}
+    }
+    try {
+        await navigator.clipboard.writeText(text);
+        if (window.showToast) window.showToast(t('ayahCopied'), 'success');
+    } catch (e) {}
 };
 
 // Next prayer: the first of today's prayers still ahead, otherwise
@@ -239,16 +299,31 @@ const renderContinueReading = (container) => {
 // The daily ayah used to be fetched and never shown (its widget did not
 // exist in the layout). Now it is a real card on home.
 const renderDailyVerse = (container) => {
-    const card = document.createElement('a');
-    card.href = '#';
+    const card = document.createElement('div');
     card.id = 'daily-ayah-widget';
-    card.dataset.nav = 'quran';
     card.className = 'block bg-white border border-slate-200 rounded-2xl shadow-sm p-5';
-    const isAr = getCurrentLanguage() === 'ar';
     card.innerHTML = `
         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">${t('verseOfTheDay')}</p>
-        <p id="daily-ayah-text" class="text-base leading-relaxed text-slate-800 ${isAr ? 'font-amiri text-lg' : ''}">...</p>
+        <p id="daily-ayah-arabic" dir="rtl" class="font-amiri text-lg leading-[1.9] text-right text-slate-800"></p>
+        <p id="daily-ayah-text" class="text-base leading-relaxed text-slate-800 mt-2">...</p>
         <p id="daily-ayah-ref" class="text-xs text-slate-500 font-medium mt-3"></p>
+        <p id="daily-ayah-attribution" class="text-[11px] text-slate-500 mt-1"></p>
+        <button id="daily-ayah-share" class="mt-3 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[12px] font-bold text-slate-600">Share</button>
+    `;
+    container.appendChild(card);
+    return card;
+};
+
+const renderDailyHadith = (container) => {
+    const card = document.createElement('div');
+    card.id = 'daily-hadith-widget';
+    card.className = 'block bg-white border border-slate-200 rounded-2xl shadow-sm p-5';
+    card.innerHTML = `
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Hadith of the Day</p>
+        <p id="daily-hadith-text" class="text-base leading-relaxed text-slate-800">...</p>
+        <p id="daily-hadith-ref" class="text-xs text-slate-500 font-medium mt-3"></p>
+        <p class="text-[11px] text-slate-500 mt-1">Source: HadeethEnc.com</p>
+        <button id="daily-hadith-share" class="mt-3 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[12px] font-bold text-slate-600">Share</button>
     `;
     container.appendChild(card);
     return card;
@@ -351,6 +426,7 @@ export const renderHomePage = (container, props) => {
         renderNextPrayerCard(homeWrapper, state);
         renderContinueReading(homeWrapper);
         const dailyVerseCard = renderDailyVerse(homeWrapper);
+        const dailyHadithCard = renderDailyHadith(homeWrapper);
 
         const exploreContainer = document.createElement('div');
         renderExplore(exploreContainer);
@@ -377,12 +453,32 @@ export const renderHomePage = (container, props) => {
 
         getDailyAyah().then(ayah => {
             if (ayah && dailyVerseCard) {
-                dailyVerseCard.dataset.surah = String(ayah.surahNumber);
-                dailyVerseCard.dataset.ayah = String(ayah.numberInSurah);
-                dailyVerseCard.querySelector('#daily-ayah-ref').textContent = `${ayah.surahName} ${ayah.surahNumber}:${ayah.numberInSurah}`;
-                dailyVerseCard.querySelector('#daily-ayah-text').textContent = `"${ayah.text}"`;
+                dailyVerseCard.querySelector('#daily-ayah-arabic').textContent = ayah.arabic || '';
+                const textEl = dailyVerseCard.querySelector('#daily-ayah-text');
+                textEl.textContent = `"${ayah.text}"`;
+                textEl.dir = ayah.direction || 'ltr';
+                dailyVerseCard.querySelector('#daily-ayah-ref').textContent = `${t('surah')} ${ayah.surahNumber}:${ayah.numberInSurah}`;
+                dailyVerseCard.querySelector('#daily-ayah-attribution').textContent = ayah.attribution || '';
+                dailyVerseCard.querySelector('#daily-ayah-share').onclick = () => shareText(
+                    `${t('surah')} ${ayah.surahNumber}:${ayah.numberInSurah}`,
+                    `"${ayah.arabic}"\n\n${ayah.text}${ayah.attribution ? `\n${ayah.attribution}` : ''}\n\n— Quran ${ayah.surahNumber}:${ayah.numberInSurah}\n\nRead more at: ${window.location.origin}/surah/${ayah.surahNumber}`);
             } else if (dailyVerseCard) {
                 dailyVerseCard.remove();
+            }
+        });
+
+        getDailyHadith().then(hadith => {
+            if (hadith && dailyHadithCard) {
+                const textEl = dailyHadithCard.querySelector('#daily-hadith-text');
+                textEl.textContent = `"${hadith.text}"`;
+                textEl.dir = hadith.lang === 'ar' ? 'rtl' : 'ltr';
+                dailyHadithCard.querySelector('#daily-hadith-ref').textContent =
+                    [hadith.attribution, hadith.grade].filter(Boolean).join(' · ');
+                dailyHadithCard.querySelector('#daily-hadith-share').onclick = () => shareText(
+                    'Hadith of the Day',
+                    `"${hadith.text}"\n\n${[hadith.attribution, hadith.grade].filter(Boolean).join(' · ')}\nSource: HadeethEnc.com\n\nRead more at: ${window.location.origin}`);
+            } else if (dailyHadithCard) {
+                dailyHadithCard.remove();
             }
         });
 

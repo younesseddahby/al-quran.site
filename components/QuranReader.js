@@ -11,25 +11,42 @@ const TAFSIR_CACHE = new Map();
 // where the content appears, content stays free, latest version taken
 // (version is read live from the API list below), errors reported to
 // admin@islamhouse.com.
-const QURANENC_TRANSLATIONS = [
-    { key: 'english_rwwad', label: 'English — Rowwad', attributionName: 'Rowwad Translation Center', fallbackVersion: '1.0.22' },
-    { key: 'french_rashid', label: 'Français — Rachid Maach', attributionName: 'Rachid Maach', fallbackVersion: '1.0.6' },
-];
-let quranEncVersions = null;
-const fetchQuranEncVersions = async () => {
-    if (quranEncVersions) return quranEncVersions;
+const QURANENC_PINNED = ['english_rwwad', 'french_rashid', 'spanish_garcia'];
+let quranEncList = null;
+const fetchQuranEncList = async () => {
+    if (quranEncList) return quranEncList;
     try {
         const res = await fetchWithRetry('https://quranenc.com/api/v1/translations/list');
         const data = await res.json();
-        quranEncVersions = {};
-        (data.translations || []).forEach(tr => { quranEncVersions[tr.key] = tr.version; });
-    } catch (e) { quranEncVersions = {}; }
-    return quranEncVersions;
+        quranEncList = Array.isArray(data.translations) ? data.translations : [];
+        try { localStorage.setItem('quranenc_list_cache', JSON.stringify(quranEncList)); } catch (e) {}
+    } catch (e) {
+        try { quranEncList = JSON.parse(localStorage.getItem('quranenc_list_cache')) || []; }
+        catch (err) { quranEncList = []; }
+    }
+    return quranEncList;
 };
-const quranEncAttribution = (key, versions) => {
-    const meta = QURANENC_TRANSLATIONS.find(tr => tr.key === key) || QURANENC_TRANSLATIONS[0];
-    const version = (versions && versions[key]) || meta.fallbackVersion;
-    return `${meta.attributionName}, version ${version}. Source: QuranEnc.com`;
+const quranEncMeta = (key, list) => (list || []).find(tr => tr.key === key) || null;
+const quranEncAttribution = (key, list) => {
+    const meta = quranEncMeta(key, list);
+    if (!meta) return null;
+    const name = (meta.title || '').split(' - ').slice(1).join(' - ') || meta.title || key;
+    return `${name}, version ${meta.version}. Source: QuranEnc.com`;
+};
+const quranEncPickerHtml = (list, selectedKey) => {
+    const pinned = QURANENC_PINNED.map(k => quranEncMeta(k, list)).filter(Boolean);
+    const groups = {};
+    (list || []).forEach(tr => {
+        const lang = (tr.language_iso_code || '').toUpperCase() || '—';
+        (groups[lang] = groups[lang] || []).push(tr);
+    });
+    const opt = (tr) => `<option value="${escapeHtml(tr.key)}" data-search="${escapeHtml((tr.title + ' ' + tr.key + ' ' + tr.language_iso_code).toLowerCase())}" ${tr.key === selectedKey ? 'selected' : ''}>${escapeHtml(tr.title)}</option>`;
+    let html = '';
+    if (pinned.length) html += `<optgroup label="★ English · Français · Español">${pinned.map(opt).join('')}</optgroup>`;
+    Object.keys(groups).sort().forEach(lang => {
+        html += `<optgroup label="${escapeHtml(lang)}">${groups[lang].map(opt).join('')}</optgroup>`;
+    });
+    return html || `<option value="english_rwwad">English — Rowwad Translation Center</option>`;
 };
 const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -57,7 +74,8 @@ export const renderQuranReader = (container, cache, props) => {
         verseSearchResults: [],
         searchingVerses: false,
         error: null,
-        translationKey: localStorage.getItem('quranenc_translation') || 'english_rwwad'
+        translationKey: localStorage.getItem('quranenc_translation') || 'english_rwwad',
+        translations: []
     };
 
     let contentArea = container.querySelector('.quran-reader-inner');
@@ -282,42 +300,45 @@ export const renderQuranReader = (container, cache, props) => {
         setState({ loading: true, view: 'reader', error: null, activeAyah: ayah, pageData: null });
         
         try {
-            const editionMap = {
-                'en': 'en.sahih',
-                'id': 'id.indonesian',
-                'tr': 'tr.ates'
-            };
-            
-            const edition = editionMap[lang] || 'en.sahih';
-            
-            // Fetch Arabic, QuranEnc translation and fallback translation
-            // in parallel. Arabic reading must never break: if QuranEnc is
-            // down we fall back to the previous translation source.
+            // Arabic (alquran.cloud) + QuranEnc translation in parallel.
+            // Arabic reading must never break: if QuranEnc is down we use
+            // the cached last-good QuranEnc response for this surah, else
+            // Arabic only. No other translation source is substituted.
             const translationKey = state.translationKey;
-            const [resAr, quranEnc, resTr, versions] = await Promise.all([
+            const cacheKey = `quranenc_cache_${translationKey}_${num}`;
+            const [resAr, quranEnc, list] = await Promise.all([
                 fetchWithRetry(`https://api.alquran.cloud/v1/surah/${num}`),
                 fetchWithRetry(`https://quranenc.com/api/v1/translation/sura/${translationKey}/${num}`)
                     .then(r => r.json()).catch(() => null),
-                lang !== 'ar' ? fetchWithRetry(`https://api.alquran.cloud/v1/surah/${num}/${edition}`).catch(() => null) : Promise.resolve(null),
-                fetchQuranEncVersions()
+                fetchQuranEncList()
             ]);
+            state.translations = list;
 
             const dataAr = await resAr.json();
-            const dataTr = resTr ? await resTr.json().catch(() => null) : null;
-            const encAyahs = (quranEnc && Array.isArray(quranEnc.result) && quranEnc.result.length === dataAr.data.ayahs.length)
+            let encAyahs = (quranEnc && Array.isArray(quranEnc.result) && quranEnc.result.length === dataAr.data.ayahs.length)
                 ? quranEnc.result : null;
+            if (encAyahs) {
+                try { localStorage.setItem(cacheKey, JSON.stringify(encAyahs)); } catch (e) {}
+            } else {
+                try {
+                    const cached = JSON.parse(localStorage.getItem(cacheKey));
+                    if (Array.isArray(cached) && cached.length === dataAr.data.ayahs.length) encAyahs = cached;
+                } catch (e) {}
+            }
 
             const surah = state.surahs.find(s => s.number === num) || dataAr.data;
+            const meta = quranEncMeta(translationKey, list);
 
             const combinedAyahs = dataAr.data.ayahs.map((a, i) => ({
                 ...a,
                 // QuranEnc text is shown in full, exactly as published.
-                translation: encAyahs ? encAyahs[i].translation : (dataTr ? dataTr.data.ayahs[i].text : null),
+                translation: encAyahs ? encAyahs[i].translation : null,
                 footnotes: encAyahs ? (encAyahs[i].footnotes || '') : ''
             }));
 
             const pageData = { ...dataAr.data, ayahs: combinedAyahs, lang, translationKey,
-                attribution: encAyahs ? quranEncAttribution(translationKey, versions) : null };
+                direction: meta?.direction || 'ltr',
+                attribution: encAyahs ? quranEncAttribution(translationKey, list) : null };
             
             // Update cache before calling setReaderMode to ensure new instance sees it
             cache.readerPageData = pageData;
@@ -423,10 +444,10 @@ export const renderQuranReader = (container, cache, props) => {
                             ` : ''}
                         </div>
                         ${displayMode !== 'arabic' ? `
-                            <p class="text-[15px] md:text-base text-slate-600 font-serif leading-relaxed text-left">
+                            <p dir="${state.pageData?.direction || 'ltr'}" class="text-[15px] md:text-base text-slate-600 font-serif leading-relaxed ${state.pageData?.direction === 'rtl' ? 'text-right' : 'text-left'}">
                                 ${escapeHtml(a.translation || '')}
                             </p>
-                            ${a.footnotes ? `<p class="text-[13px] md:text-sm text-slate-500 leading-relaxed text-left mt-1 whitespace-pre-line">${escapeHtml(a.footnotes)}</p>` : ''}
+                            ${a.footnotes ? `<p dir="${state.pageData?.direction || 'ltr'}" class="text-[13px] md:text-sm text-slate-500 leading-relaxed ${state.pageData?.direction === 'rtl' ? 'text-right' : 'text-left'} mt-1 whitespace-pre-line">${escapeHtml(a.footnotes)}</p>` : ''}
                         ` : ''}
                     </div>
                 `}).join('');
@@ -751,8 +772,9 @@ export const renderQuranReader = (container, cache, props) => {
                     </div>
 
                     <div class="flex flex-col items-center gap-1.5 mb-3 relative z-10">
-                        <select id="quranenc-translation-select" aria-label="Translation" class="px-3 py-1.5 bg-white rounded-lg border border-slate-200 text-[12px] font-bold text-slate-600 outline-none">
-                            ${QURANENC_TRANSLATIONS.map(tr => `<option value="${tr.key}" ${tr.key === state.translationKey ? 'selected' : ''}>${tr.label}</option>`).join('')}
+                        <input id="quranenc-translation-search" type="search" placeholder="Search translation / language…" aria-label="Search translation" class="px-3 py-1.5 bg-white rounded-lg border border-slate-200 text-[12px] font-medium text-slate-600 outline-none w-full max-w-md">
+                        <select id="quranenc-translation-select" aria-label="Translation" class="px-3 py-1.5 bg-white rounded-lg border border-slate-200 text-[12px] font-bold text-slate-600 outline-none w-full max-w-md">
+                            ${quranEncPickerHtml(state.translations, state.translationKey)}
                         </select>
                         ${s.attribution ? `<p class="text-[11px] text-slate-500">${escapeHtml(s.attribution)}</p>` : ''}
                     </div>
@@ -861,6 +883,14 @@ export const renderQuranReader = (container, cache, props) => {
         contentArea.querySelector('#jump-trigger').onclick = () => setModalState({ isJumpModal: true });
         contentArea.querySelector('#settings-trigger').onclick = () => setModalState({ isSettingsModal: true });
         const translationSelect = contentArea.querySelector('#quranenc-translation-select');
+        if (translationSelect && !state.translations.length) {
+            fetchQuranEncList().then(list => {
+                state.translations = list;
+                if (translationSelect.isConnected) {
+                    translationSelect.innerHTML = quranEncPickerHtml(list, state.translationKey);
+                }
+            });
+        }
         if (translationSelect) translationSelect.onchange = () => {
             state.translationKey = translationSelect.value;
             localStorage.setItem('quranenc_translation', state.translationKey);
@@ -869,6 +899,16 @@ export const renderQuranReader = (container, cache, props) => {
             cache.readerPageData = null;
             contentArea.dataset.surahId = '';
             fetchPage(s.number, ayah);
+        };
+        const translationSearch = contentArea.querySelector('#quranenc-translation-search');
+        if (translationSearch && translationSelect) translationSearch.oninput = () => {
+            const q = translationSearch.value.trim().toLowerCase();
+            translationSelect.querySelectorAll('option').forEach(o => {
+                o.hidden = !!q && !(o.dataset.search || '').includes(q);
+            });
+            translationSelect.querySelectorAll('optgroup').forEach(g => {
+                g.hidden = ![...g.querySelectorAll('option')].some(o => !o.hidden);
+            });
         };
         contentArea.querySelector('#reader-prev-surah').onclick = () => fetchPage(s.number - 1);
         contentArea.querySelector('#reader-next-surah').onclick = () => fetchPage(s.number + 1);
@@ -921,19 +961,23 @@ export const renderQuranReader = (container, cache, props) => {
 
     const fetchTafsir = async (surah, ayah) => {
         const lang = getCurrentLanguage();
+        // Non-Arabic UI: tafsir comes from the QuranEnc footnotes already
+        // loaded with the surah, shown verbatim with attribution.
+        // Arabic UI keeps ar.muyassar (QuranEnc has no Arabic tafsir).
+        if (lang !== 'ar') {
+            const cur = state.pageData?.ayahs.find(a => a.numberInSurah == ayah);
+            setModalState({ isTafsirModal: true, loadingTafsir: false, activeTafsirAyah: { surah, ayah },
+                tafsirData: cur ? { text: cur.translation || '', footnotes: cur.footnotes || '',
+                    attribution: state.pageData?.attribution || '', direction: state.pageData?.direction || 'ltr' }
+                    : { text: t('tafsirNotFound') } });
+            return;
+        }
         const cacheKey = `${surah}:${ayah}:${lang}`;
         const cached = TAFSIR_CACHE.get(cacheKey);
         setModalState({ isTafsirModal: true, loadingTafsir: !cached, activeTafsirAyah: { surah, ayah }, tafsirData: cached || null });
         if (cached) return;
         try {
-            const tafsirEditions = {
-                'ar': 'ar.muyassar',
-                'en': 'en.asad',
-                'id': 'id.indonesian',
-                'tr': 'tr.diyanet'
-            };
-            const edition = tafsirEditions[lang] || 'en.asad';
-            const res = await fetchWithRetry(`https://api.alquran.cloud/v1/ayah/${surah}:${ayah}/${edition}`);
+            const res = await fetchWithRetry(`https://api.alquran.cloud/v1/ayah/${surah}:${ayah}/ar.muyassar`);
             const data = await res.json();
             TAFSIR_CACHE.set(cacheKey, data.data);
             if (state.activeTafsirAyah?.ayah == ayah) setModalState({ tafsirData: data.data, loadingTafsir: false });
@@ -982,14 +1026,15 @@ export const renderQuranReader = (container, cache, props) => {
                             ${createSpinner().outerHTML}
                             <p class="text-xs font-bold text-slate-400 uppercase tracking-widest animate-pulse">${t('loadingTafsir') || 'Loading Tafsir...'}</p>
                         </div>
-                    ` : (state.tafsirData?.text || t('tafsirNotFound'))}
+                    ` : escapeHtml(state.tafsirData?.text || t('tafsirNotFound'))}
                 </div>
 
-                ${(() => { const cur = state.pageData?.ayahs.find(a => a.numberInSurah == ayahNum); return cur?.footnotes ? `
-                <div class="mb-10 text-left">
-                    <p class="text-xs font-bold text-theme-600 uppercase tracking-widest mb-3">Tafsir — ${escapeHtml(state.pageData.attribution || '')}</p>
-                    <p class="text-base md:text-lg leading-relaxed text-slate-700 dark:text-slate-200 whitespace-pre-line">${escapeHtml(cur.footnotes)}</p>
-                </div>` : ''; })()}
+                ${state.tafsirData?.footnotes ? `
+                <div class="mb-10" dir="${state.tafsirData.direction || 'ltr'}">
+                    <p class="text-xs font-bold text-theme-600 uppercase tracking-widest mb-3">Tafsir</p>
+                    <p class="text-base md:text-lg leading-relaxed text-slate-700 dark:text-slate-200 whitespace-pre-line">${escapeHtml(state.tafsirData.footnotes)}</p>
+                    ${state.tafsirData.attribution ? `<p class="text-[11px] text-slate-500 mt-3">${escapeHtml(state.tafsirData.attribution)}</p>` : ''}
+                </div>` : (state.pageData?.attribution && lang !== 'ar' ? `<p class="text-[11px] text-slate-500 mb-10">${escapeHtml(state.pageData.attribution)}</p>` : '')}
 
                 <div class="flex flex-col gap-4">
                     <button id="tafsir-ai-btn" class="w-full py-4 rounded-2xl bg-theme-500 text-white font-bold flex items-center justify-center gap-3 hover:bg-theme-600 transition-all active:scale-[0.98] shadow-lg">

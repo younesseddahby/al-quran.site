@@ -1,6 +1,7 @@
 import { renderErrorState } from './UI.js';
 import { t, getCurrentLanguage } from '../i18n.js';
 import { ArrowLeftIcon, ArrowRightIcon, ShareIcon, BookOpenIcon, BookmarkIcon, BookmarkSolidIcon, ChevronRightIcon } from './Icons.js';
+import { renderHadithEnc } from './HadithEnc.js';
 
 const COLLECTIONS = [
   { slug: 'bukhari', name_en: 'Sahih al-Bukhari', name_ar: 'صحيح البخاري', desc_en: 'Compiled by Imam al-Bukhari', desc_ar: 'جمعه الإمام البخاري' },
@@ -15,7 +16,7 @@ const COLLECTIONS = [
   { slug: 'riyadussalihin', name_en: 'Riyad as-Salihin', name_ar: 'رياض الصالحين', desc_en: 'The Meadows of the Righteous', desc_ar: 'كتاب رياض الصالحين' },
 ];
 
-export const renderHadithViewer = (container, props = {}) => {
+const renderHadithBooks = (container, props = {}) => {
   const isRtl = getCurrentLanguage() === 'ar';
   const BackIcon = isRtl ? ArrowRightIcon : ArrowLeftIcon;
 
@@ -491,4 +492,32 @@ export const renderHadithViewer = (container, props = {}) => {
 
   initJump();
   render();
+};
+
+
+// Hadith tab: HadeethEnc topics (IslamHouse) is the main section; the
+// existing book collections stay available under the Books tab.
+export const renderHadithViewer = (container, props = {}) => {
+  let tab = props.jumpToHadith ? 'books' : (localStorage.getItem('hadith_tab') || 'topics');
+  const draw = () => {
+    container.innerHTML = `
+      <div class="max-w-3xl mx-auto px-4 pt-6">
+        <div class="flex p-1 bg-slate-100 rounded-xl w-fit">
+          <button data-hadith-tab="topics" class="px-6 py-2 text-xs font-bold uppercase tracking-wider rounded-lg ${tab === 'topics' ? 'bg-white text-theme-600 shadow-sm' : 'text-slate-500'}">Topics</button>
+          <button data-hadith-tab="books" class="px-6 py-2 text-xs font-bold uppercase tracking-wider rounded-lg ${tab === 'books' ? 'bg-white text-theme-600 shadow-sm' : 'text-slate-500'}">Books</button>
+        </div>
+      </div>
+      <div id="hadith-tab-content"></div>`;
+    container.querySelectorAll('[data-hadith-tab]').forEach(btn => {
+      btn.onclick = () => {
+        tab = btn.dataset.hadithTab;
+        localStorage.setItem('hadith_tab', tab);
+        draw();
+      };
+    });
+    const content = container.querySelector('#hadith-tab-content');
+    if (tab === 'topics') renderHadithEnc(content, props);
+    else renderHadithBooks(content, props);
+  };
+  draw();
 };
