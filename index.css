@@ -173,47 +173,43 @@ input:focus, select:focus, textarea:focus { outline-color: var(--b-royal); }
 .islamic-hero, .arch-card { text-align: center; }
 .islamic-hero .font-amiri { color: var(--b-royal); }
 
-/* Reader layout: scrolling reading column + surah sidebar INSIDE the page.
-   Shell is exactly the available width; the grid can never exceed it
-   (minmax(0,1fr) reading column + fixed 300px sidebar, border-box). */
+/* Reader layout: scrolling reading column + VISIBLE side panel beside it.
+   The panel is a normal in-flow section of the page (not an app sidebar,
+   not a drawer): on desktop it is always visible next to the reading
+   column; on mobile it is a collapsible in-flow section under the toolbar,
+   opened by the "Surahs" toggle. Custom CSS only — no Tailwind breakpoint
+   classes decide its visibility. */
 .quran-reader-inner, #hub-content-area { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
-.reader-shell {
-  display: block; width: 100%; max-width: 100%; box-sizing: border-box;
-  overflow-x: clip;
+.reader-layout { width: 100%; max-width: 100%; box-sizing: border-box; overflow-x: clip; }
+.reader-columns {
+  display: flex; flex-direction: column; width: 100%; max-width: 100%;
+  box-sizing: border-box; padding: 0 12px; gap: 16px; align-items: stretch;
 }
-.reader-pane { min-width: 0; max-width: 100%; box-sizing: border-box; }
-/* Below desktop: drawer, fully inside the screen when open. */
-.reader-sidebar {
-  position: fixed; top: 0; bottom: 0; inset-inline-end: 0; z-index: 80;
-  width: min(86vw, 320px); max-width: 86vw; box-sizing: border-box;
-  background: var(--b-white); border-inline-start: 1px solid var(--b-line);
-  transform: translateX(105%); transition: transform .2s ease;
-  display: flex; flex-direction: column; overflow: hidden;
+.reader-pane { min-width: 0; max-width: 100%; box-sizing: border-box; flex: 1 1 auto; }
+/* Mobile: panel hidden until toggled, then in flow above the reading. */
+.reader-side-panel {
+  display: none; order: -1; width: 100%; max-width: 100%; box-sizing: border-box;
+  background: var(--b-white); border: 1px solid var(--b-line); border-radius: 16px;
+  flex-direction: column; overflow: hidden; max-height: 60dvh;
 }
-[dir="rtl"] .reader-sidebar { transform: translateX(-105%); }
-.reader-sidebar.open { transform: translateX(0); }
-.reader-sidebar-backdrop {
-  position: fixed; inset: 0; z-index: 79; background: rgba(16,24,40,.45);
-  opacity: 0; pointer-events: none; transition: opacity .2s ease;
-}
-.reader-sidebar-backdrop.open { opacity: 1; pointer-events: auto; }
-.reader-sidebar-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-.reader-sidebar-item { width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 8px 14px; text-align: start; border-bottom: 1px solid var(--b-line); }
-.reader-sidebar-item:hover { background: var(--b-royal-soft); }
-.reader-sidebar-item.current { background: var(--b-royal-soft); box-shadow: inset 3px 0 0 var(--b-royal); }
-[dir="rtl"] .reader-sidebar-item.current { box-shadow: inset -3px 0 0 var(--b-royal); }
-/* Desktop: sidebar is a real grid column inside the viewport, sticky,
-   reading column beside it. No fixed positioning, nothing off-screen. */
-@media (min-width: 1024px) {
-  .reader-shell {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 300px;
-    align-items: start;
+.reader-side-panel.open { display: flex; }
+.reader-panel-toggle { display: inline-flex; align-items: center; }
+.reader-panel-close { display: flex; }
+.reader-side-panel-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.reader-side-panel-item { width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 8px 14px; text-align: start; border-bottom: 1px solid var(--b-line); background: var(--b-white); }
+.reader-side-panel-item:hover { background: var(--b-royal-soft); }
+.reader-side-panel-item.current { background: var(--b-royal-soft); box-shadow: inset 3px 0 0 var(--b-royal); }
+[dir="rtl"] .reader-side-panel-item.current { box-shadow: inset -3px 0 0 var(--b-royal); }
+/* Desktop: reading ~2/3, side panel ~1/3, always visible beside it,
+   sticky under the reader toolbar, own scroll. */
+@media (min-width: 900px) {
+  .reader-columns {
+    display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+    align-items: start; padding: 16px 24px 0; gap: 24px;
   }
-  .reader-sidebar {
-    position: sticky; top: 0; inset-inline-end: auto; z-index: 30;
-    width: 300px; max-width: 300px; height: 100dvh;
-    transform: none; transition: none;
+  .reader-side-panel {
+    display: flex; order: 0; position: sticky; top: 92px;
+    max-height: calc(100dvh - 108px);
   }
-  .reader-sidebar-backdrop { display: none; }
+  .reader-panel-toggle, .reader-panel-close { display: none; }
 }

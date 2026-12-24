@@ -75,9 +75,9 @@ export const renderQuranReader = (container, cache, props) => {
         error: null,
         translationKey: localStorage.getItem('quranenc_translation') || 'english_rwwad',
         translations: [],
-        sidebarTab: 'surah',
-        sidebarQuery: '',
-        sidebarOpen: false,
+        panelTab: 'surah',
+        panelQuery: '',
+        panelOpen: false, // mobile only: desktop side panel is always visible in flow
         // Reader settings are applied locally and immediately: App skips
         // re-rendering while reader mode is unchanged, so relying on new
         // props made these controls look dead.
@@ -101,28 +101,31 @@ export const renderQuranReader = (container, cache, props) => {
         cache.activeAyahForNav = state.activeAyah;
         cache.isSettingsModalOpen = state.isSettingsModal;
     };
-    const sidebarHtml = (currentSurah) => `
-        <div class="reader-sidebar-backdrop ${state.sidebarOpen ? 'open' : ''}" data-sidebar-close></div>
-        <aside class="reader-sidebar ${state.sidebarOpen ? 'open' : ''}" aria-label="Surahs">
+    const surahsHeading = () => ({ ar: 'السور', fr: 'Sourates', es: 'Suras' }[getCurrentLanguage()] || 'Surahs');
+    // Visible side section BESIDE the reading column (in normal page flow,
+    // never a hidden drawer): always shown on desktop, collapsible in-flow
+    // section under the toolbar on mobile.
+    const sidePanelHtml = (currentSurah) => `
+        <aside class="reader-side-panel ${state.panelOpen ? 'open' : ''}" aria-label="${surahsHeading()}">
             <div class="p-3 border-b border-[#e4e7ec]">
                 <div class="flex items-center justify-between mb-2">
-                    <h3 class="text-sm font-bold text-slate-900">${t('surah')}</h3>
-                    <button type="button" data-sidebar-close aria-label="Close surah list" class="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-600">${CloseIcon({className:'w-5 h-5'})}</button>
+                    <h3 class="text-base font-bold text-slate-900">${surahsHeading()}</h3>
+                    <button type="button" data-panel-close aria-label="Close surah list" class="reader-panel-close min-w-[44px] min-h-[44px] items-center justify-center rounded-lg hover:bg-slate-100 text-slate-600">${CloseIcon({className:'w-5 h-5'})}</button>
                 </div>
-                <input data-sidebar-search type="search" value="${escapeHtml(state.sidebarQuery)}" placeholder="${escapeHtml(t('searchSurahPlaceholder') || 'Search surah')}" aria-label="Search surah" class="w-full min-h-[44px] px-3 rounded-lg border border-slate-300 text-sm font-medium outline-none focus:border-theme-500">
-                <div class="flex p-1 mt-2 bg-white border border-[#e4e7ec] rounded-full" role="tablist" aria-label="Sidebar list">
-                    <button type="button" data-sidebar-tab="surah" class="flex-1 min-h-[44px] text-[12px] font-bold rounded-full ${state.sidebarTab === 'surah' ? 'btn-primary' : 'text-slate-600'}">${t('surah')}</button>
-                    <button type="button" data-sidebar-tab="juz" class="flex-1 min-h-[44px] text-[12px] font-bold rounded-full ${state.sidebarTab === 'juz' ? 'btn-primary' : 'text-slate-600'}">${t('juz')}</button>
+                <input data-panel-search type="search" value="${escapeHtml(state.panelQuery)}" placeholder="${escapeHtml(t('searchSurahPlaceholder') || 'Search surah')}" aria-label="Search surah" class="w-full min-h-[44px] px-3 rounded-lg border border-slate-300 text-sm font-medium outline-none focus:border-theme-500">
+                <div class="flex p-1 mt-2 bg-white border border-[#e4e7ec] rounded-full" role="tablist" aria-label="Surah list">
+                    <button type="button" data-panel-tab="surah" class="flex-1 min-h-[44px] text-[12px] font-bold rounded-full ${state.panelTab === 'surah' ? 'btn-primary' : 'text-slate-600'}">${t('surah')}</button>
+                    <button type="button" data-panel-tab="juz" class="flex-1 min-h-[44px] text-[12px] font-bold rounded-full ${state.panelTab === 'juz' ? 'btn-primary' : 'text-slate-600'}">${t('juz')}</button>
                 </div>
             </div>
-            <div class="reader-sidebar-list" data-sidebar-list>
-                ${state.sidebarTab === 'juz'
-                    ? JUZ_MAPPING.map(m => `<button type="button" data-sidebar-juz="${m.juz}" class="reader-sidebar-item">
+            <div class="reader-side-panel-list" data-panel-list>
+                ${state.panelTab === 'juz'
+                    ? JUZ_MAPPING.map(m => `<button type="button" data-panel-juz="${m.juz}" class="reader-side-panel-item">
                         <span class="diamond-badge" aria-hidden="true"><span>${m.juz}</span></span>
                         <span class="min-w-0"><span class="block text-sm font-bold text-slate-800 truncate">${t('juz')} ${m.juz}</span>
                         <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">${escapeHtml(state.surahs.find(x => x.number === m.surah)?.englishName || '')} · ${t('ayah')} ${m.ayah}</span></span>
                       </button>`).join('')
-                    : state.surahs.map(surah => `<button type="button" data-sidebar-surah="${surah.number}" data-search="${escapeHtml((surah.englishName + ' ' + surah.name + ' ' + surah.number).toLowerCase())}" class="reader-sidebar-item ${surah.number === currentSurah ? 'current' : ''}" ${surah.number === currentSurah ? 'aria-current="true"' : ''}>
+                    : state.surahs.map(surah => `<button type="button" data-panel-surah="${surah.number}" data-search="${escapeHtml((surah.englishName + ' ' + surah.name + ' ' + surah.number).toLowerCase())}" class="reader-side-panel-item ${surah.number === currentSurah ? 'current' : ''}" ${surah.number === currentSurah ? 'aria-current="true"' : ''}>
                         <span class="diamond-badge" aria-hidden="true"><span>${surah.number}</span></span>
                         <span class="min-w-0 flex-1"><span class="block text-sm font-bold text-slate-800 truncate">${escapeHtml(surah.englishName)}</span>
                         <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">${escapeHtml(surah.revelationType || '')} · ${surah.numberOfAyahs} ${t('ayahs')}</span></span>
@@ -130,57 +133,52 @@ export const renderQuranReader = (container, cache, props) => {
                       </button>`).join('')}
             </div>
         </aside>`;
-    const bindSidebar = (root) => {
-        root.querySelectorAll('[data-sidebar-close]').forEach(el => el.onclick = () => {
-            state.sidebarOpen = false;
-            root.querySelector('.reader-sidebar')?.classList.remove('open');
-            root.querySelector('.reader-sidebar-backdrop')?.classList.remove('open');
-        });
-        root.querySelectorAll('[data-sidebar-open]').forEach(el => el.onclick = () => {
-            state.sidebarOpen = true;
-            root.querySelector('.reader-sidebar')?.classList.add('open');
-            root.querySelector('.reader-sidebar-backdrop')?.classList.add('open');
-            scrollSidebarToCurrent(root);
-        });
-        root.querySelectorAll('[data-sidebar-tab]').forEach(btn => btn.onclick = () => {
-            state.sidebarTab = btn.dataset.sidebarTab;
-            const aside = root.querySelector('.reader-sidebar');
-            const backdrop = root.querySelector('.reader-sidebar-backdrop');
-            if (aside && backdrop) {
+    const bindSidePanel = (root) => {
+        const setPanelOpen = (open) => {
+            state.panelOpen = open;
+            root.querySelector('.reader-side-panel')?.classList.toggle('open', open);
+            root.querySelector('[data-panel-toggle]')?.setAttribute('aria-expanded', String(open));
+            if (open) scrollPanelToCurrent(root);
+        };
+        root.querySelectorAll('[data-panel-close]').forEach(el => el.onclick = () => setPanelOpen(false));
+        root.querySelectorAll('[data-panel-toggle]').forEach(el => el.onclick = () => setPanelOpen(!state.panelOpen));
+        root.querySelectorAll('[data-panel-tab]').forEach(btn => btn.onclick = () => {
+            state.panelTab = btn.dataset.panelTab;
+            const aside = root.querySelector('.reader-side-panel');
+            if (aside) {
                 const tmp = document.createElement('div');
-                tmp.innerHTML = sidebarHtml(state.selectedSurah?.number || state.pageData?.number);
-                backdrop.replaceWith(tmp.firstElementChild);
-                aside.replaceWith(tmp.lastElementChild);
-                bindSidebar(root);
+                tmp.innerHTML = sidePanelHtml(state.selectedSurah?.number || state.pageData?.number);
+                aside.replaceWith(tmp.firstElementChild);
+                bindSidePanel(root);
             }
         });
-        const search = root.querySelector('[data-sidebar-search]');
+        const search = root.querySelector('[data-panel-search]');
         if (search) search.oninput = () => {
-            state.sidebarQuery = search.value;
+            state.panelQuery = search.value;
             const q = search.value.trim().toLowerCase();
-            root.querySelectorAll('[data-sidebar-surah]').forEach(item => {
+            root.querySelectorAll('[data-panel-surah]').forEach(item => {
                 item.style.display = !q || (item.dataset.search || '').includes(q) ? '' : 'none';
             });
-            root.querySelectorAll('[data-sidebar-juz]').forEach(item => {
+            root.querySelectorAll('[data-panel-juz]').forEach(item => {
                 item.style.display = !q || item.textContent.toLowerCase().includes(q) ? '' : 'none';
             });
         };
-        if (state.sidebarQuery) search?.dispatchEvent(new Event('input'));
-        root.querySelectorAll('[data-sidebar-surah]').forEach(item => item.onclick = () => {
-            state.sidebarOpen = false;
-            openSurah(parseInt(item.dataset.sidebarSurah, 10), 1);
+        if (state.panelQuery) search?.dispatchEvent(new Event('input'));
+        root.querySelectorAll('[data-panel-surah]').forEach(item => item.onclick = () => {
+            state.panelOpen = false;
+            openSurah(parseInt(item.dataset.panelSurah, 10), 1);
         });
-        root.querySelectorAll('[data-sidebar-juz]').forEach(item => item.onclick = () => {
-            const mapping = JUZ_MAPPING.find(m => m.juz === parseInt(item.dataset.sidebarJuz, 10));
-            state.sidebarOpen = false;
+        root.querySelectorAll('[data-panel-juz]').forEach(item => item.onclick = () => {
+            const mapping = JUZ_MAPPING.find(m => m.juz === parseInt(item.dataset.panelJuz, 10));
+            state.panelOpen = false;
             if (mapping) openSurah(mapping.surah, mapping.ayah);
         });
-        scrollSidebarToCurrent(root);
+        scrollPanelToCurrent(root);
     };
-    const scrollSidebarToCurrent = (root) => {
-        const list = root.querySelector('[data-sidebar-list]');
-        const current = root.querySelector('.reader-sidebar-item.current');
-        if (list && current) list.scrollTop = Math.max(0, current.offsetTop - list.clientHeight / 2);
+    const scrollPanelToCurrent = (root) => {
+        const list = root.querySelector('[data-panel-list]');
+        const current = root.querySelector('.reader-side-panel-item.current');
+        if (list && current && list.clientHeight > 0) list.scrollTop = Math.max(0, current.offsetTop - list.clientHeight / 2);
     };
     const openSurah = (num, ayah = 1) => fetchPage(num, ayah);
 
@@ -841,8 +839,8 @@ export const renderQuranReader = (container, cache, props) => {
 
     const renderReaderView = () => {
         if (state.loading) {
-            contentArea.innerHTML = `<div class="reader-shell"><div class="reader-pane flex h-[70vh] flex-col items-center justify-center">${createSpinner(t('loadingPage')).outerHTML}</div>${sidebarHtml(state.selectedSurah?.number)}</div>`;
-            bindSidebar(contentArea);
+            contentArea.innerHTML = `<div class="reader-layout"><div class="reader-columns"><div class="reader-pane flex h-[70vh] flex-col items-center justify-center">${createSpinner(t('loadingPage')).outerHTML}</div>${sidePanelHtml(state.selectedSurah?.number)}</div></div>`;
+            bindSidePanel(contentArea);
             contentArea.dataset.surahId = '';
             return;
         }
@@ -882,15 +880,14 @@ export const renderQuranReader = (container, cache, props) => {
 
         const percentageRead = (state.activeAyah / s.numberOfAyahs) * 100;
         contentArea.innerHTML = `
-            <div class="reader-shell">
-            <div class="reader-pane">
+            <div class="reader-layout">
             <div id="reader-topbar" class="sticky top-0 z-[60] bg-white border-b border-[#e4e7ec]">
                 <div class="absolute bottom-0 left-0 h-0.5 bg-theme-600" id="reader-progress" style="width: ${percentageRead}%"></div>
                 <div class="flex items-center gap-1 px-2 md:px-4 min-h-14 md:min-h-16">
                     <button type="button" id="reader-back" aria-label="${t('back')}" class="min-w-[44px] min-h-[44px] rounded-xl hover:bg-slate-100 text-slate-600 flex items-center justify-center border border-slate-200 shrink-0">
                         ${BackIcon({className: "w-5 h-5"})}
                     </button>
-                    <button type="button" data-sidebar-open class="lg:hidden min-h-[44px] px-3 rounded-xl border border-slate-200 text-[12px] font-bold text-slate-700 shrink-0">${t('surah')}</button>
+                    <button type="button" data-panel-toggle aria-expanded="${state.panelOpen}" class="reader-panel-toggle min-h-[44px] px-3 rounded-xl border border-slate-200 text-[12px] font-bold text-slate-700 shrink-0">${surahsHeading()}</button>
                     <div class="min-w-0 flex-1 px-1">
                         <div class="flex items-center gap-2 min-w-0">
                             <h2 class="font-amiri text-xl md:text-2xl font-bold leading-none text-slate-900 truncate">${s.name}</h2>
@@ -905,6 +902,8 @@ export const renderQuranReader = (container, cache, props) => {
                 ${s.attribution ? `<p class="px-4 pb-2 text-[11px] text-slate-500 truncate">${escapeHtml(s.attribution)}</p>` : ''}
             </div>
 
+            <div class="reader-columns">
+            <div class="reader-pane">
             <div class="pb-16 md:pb-20 w-full ${fontSizeClass} ${fontClass}" id="reader-scroll-container">
                 <div class="max-w-3xl mx-auto px-4 md:px-6 relative">
                     <div class="text-center mb-2 md:mb-4 pt-4">
@@ -923,7 +922,8 @@ export const renderQuranReader = (container, cache, props) => {
                 </div>
             </div>
             </div>
-            ${sidebarHtml(s.number)}
+            ${sidePanelHtml(s.number)}
+            </div>
             </div>`;
 
         // If not already processing, trigger the batch render for the ayahs
@@ -985,7 +985,7 @@ export const renderQuranReader = (container, cache, props) => {
         };
         contentArea.querySelector('#jump-trigger').onclick = () => setModalState({ isJumpModal: true });
         contentArea.querySelector('#settings-trigger').onclick = () => setModalState({ isSettingsModal: true });
-        bindSidebar(contentArea);
+        bindSidePanel(contentArea);
         if (!state.translations.length) fetchQuranEncList().then(list => { state.translations = list; });
         contentArea.querySelector('#reader-footer-prev').onclick = () => fetchPage(s.number - 1);
         contentArea.querySelector('#reader-footer-next').onclick = () => fetchPage(s.number + 1);
