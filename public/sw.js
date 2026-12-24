@@ -2,7 +2,7 @@
 // Strategy: network-first HTML (never trap users on a stale bundle),
 // stale-while-revalidate for same-origin assets and QuranEnc/alquran APIs
 // (last surahs/translations stay readable offline), cache-first audio.
-const VERSION = 'v14-2026-12-24-round3';
+const VERSION = 'v15-2026-12-24-round4-pattern';
 const SHELL_CACHE = `al-quran-shell-${VERSION}`;
 const RUNTIME_CACHE = `al-quran-runtime-${VERSION}`;
 const AUDIO_CACHE = `al-quran-audio-${VERSION}`;
@@ -32,7 +32,10 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   // HTML / navigation: network-first, cached shell offline.
   if (request.mode === 'navigate' || (url.origin === self.location.origin && url.pathname.endsWith('.html'))) {
-    event.respondWith(fetch(request).then(r => put(SHELL_CACHE, '/index.html', r))
+    // cache:'no-cache' so a stale HTTP-cached index.html can never pin
+    // the tab to an old bundle (the daily-card caps shipped in rounds
+    // 2-3 never reached the rendered cards in a long-lived tab).
+    event.respondWith(fetch(request, { cache: 'no-cache' }).then(r => put(SHELL_CACHE, '/index.html', r))
       .catch(async () => (await caches.match('/index.html')) || (await caches.match('/'))));
     return;
   }

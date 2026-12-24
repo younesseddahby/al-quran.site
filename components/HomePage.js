@@ -199,7 +199,28 @@ const formatCountdown = (target) => {
     const mins = Math.max(0, Math.floor((target - new Date()) / 60000));
     const h = Math.floor(mins / 60);
     const m = mins % 60;
+    if (getCurrentLanguage() === 'ar') {
+        const num = (n) => n.toLocaleString('ar-EG');
+        return h > 0 ? `بعد ${num(h)} س ${num(m)} د` : `بعد ${num(m)} د`;
+    }
     return h > 0 ? `${h}h ${m}m` : `${m}m`;
+};
+
+// Saved prayer city names come from reverse geocoding in Latin script;
+// show the Arabic name in Arabic UI for the Moroccan cities users pick.
+const AR_CITY_NAMES = {
+    tangier: 'طنجة', casablanca: 'الدار البيضاء', rabat: 'الرباط', marrakech: 'مراكش',
+    fes: 'فاس', fez: 'فاس', agadir: 'أكادير', meknes: 'مكناس', oujda: 'وجدة',
+    kenitra: 'القنيطرة', tetouan: 'تطوان', salé: 'سلا', sale: 'سلا', mohammedia: 'المحمدية',
+    khouribga: 'خريبكة', 'el jadida': 'الجديدة', 'beni mellal': 'بني ملال', nador: 'الناظور',
+    taza: 'تازة', settat: 'سطات', errachidia: 'الرشيدية', 'laayoune': 'العيون', dakhla: 'الداخلة',
+    essaouira: 'الصويرة', 'al hoceima': 'الحسيمة', larache: 'العرائش', 'ksar el kebir': 'القصر الكبير',
+    chefchaouen: 'شفشاون', ouarzazate: 'ورزازات', 'safi': 'آسفي', azrou: 'أزرو', ifrane: 'إفران',
+};
+const displayCity = (city) => {
+    if (!city) return '';
+    if (getCurrentLanguage() === 'ar') return AR_CITY_NAMES[String(city).trim().toLowerCase()] || city;
+    return city;
 };
 
 const getLastRead = () => {
@@ -228,7 +249,7 @@ const renderGreeting = (container) => {
     const lastRead = getLastRead();
     block.innerHTML = `
         <p dir="rtl" class="font-amiri text-4xl md:text-6xl leading-[1.9] text-theme-700">ٱقْرَأْ بِٱسْمِ رَبِّكَ</p>
-        <h1 class="text-3xl md:text-5xl font-bold text-[#101828] tracking-tight mt-3">${t('welcomeMessage')}</h1>
+        <h1 class="text-3xl md:text-5xl font-bold text-[#101828] tracking-tight mt-3"><bdi dir="${getCurrentLanguage() === 'ar' ? 'rtl' : 'ltr'}">${t('welcomeMessage')}</bdi></h1>
         <p class="text-sm md:text-base text-slate-600 font-medium mt-3"><bdi>${getGreeting()}</bdi> · <bdi>${now.toLocaleDateString(getCurrentLanguage(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</bdi> · <bdi id="hijri-date">...</bdi></p>
         <button type="button" data-nav="quran" ${lastRead ? `data-surah="${lastRead.surah}" data-ayah="${lastRead.ayah}"` : 'data-sub-nav="read"'} class="btn-primary mt-6 px-6 min-h-[44px] rounded-full text-sm font-bold">${lastRead ? t('continueReading') : t('startReading')}</button>
     `;
@@ -240,7 +261,7 @@ const renderGreeting = (container) => {
 const renderNextPrayerCard = (container, state) => {
     const card = document.createElement('div');
     card.id = 'next-prayer-card';
-    card.className = 'surface-card p-5';
+    card.className = 'surface-card pattern-card p-5';
 
     const fill = () => {
         if (!state.prayerTimes) {
@@ -291,7 +312,7 @@ const renderNextPrayerCard = (container, state) => {
                     <div class="min-w-0">
                         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${t('nextPrayer')}</p>
                         <p class="text-lg font-bold font-display text-slate-900 leading-tight truncate">${t(`prayer_${next.name}`) || next.name} <span class="font-medium text-slate-500 text-base">• ${next.time}</span></p>
-                        <p class="text-xs text-slate-500 mt-0.5"><span id="next-prayer-countdown">${formatCountdown(next.date)}</span>${location?.city ? ` • ${escapeHtml(location.city)}` : ''}</p>
+                        <p class="text-xs text-slate-500 mt-0.5"><span id="next-prayer-countdown">${formatCountdown(next.date)}</span>${location?.city ? ` • ${escapeHtml(displayCity(location.city))}` : ''}</p>
                     </div>
                 </div>
                 <button type="button" data-nav="adhan" class="shrink-0 text-xs font-bold text-theme-600 flex items-center gap-1">
@@ -335,6 +356,10 @@ const renderDailyVerse = (container) => {
     const card = document.createElement('div');
     card.id = 'daily-ayah-widget';
     card.className = 'arch-card daily-card flex flex-col items-center justify-start bg-white border border-[#e4e7ec] px-5 pb-6 pt-10 md:px-8 md:pt-12 text-center';
+    // Inline sizing: the width cap must hold even if a stale stylesheet or
+    // the Tailwind CDN sheet wins the cascade (rounds 2-3 CSS caps did not
+    // reach the rendered cards in Youness's browser).
+    card.style.cssText = 'width:100%;max-width:620px;height:auto;min-height:0;box-sizing:border-box;margin-inline:auto;justify-self:center;';
     card.innerHTML = `
         <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-theme-700 mb-3">${t('verseOfTheDay')}</p>
         <p id="daily-ayah-arabic" dir="rtl" class="font-amiri text-2xl md:text-3xl leading-[2] text-center text-[#101828]"></p>
@@ -351,6 +376,7 @@ const renderDailyHadith = (container) => {
     const card = document.createElement('div');
     card.id = 'daily-hadith-widget';
     card.className = 'arch-card daily-card flex flex-col items-center justify-start bg-white border border-[#e4e7ec] px-5 pb-6 pt-10 md:px-8 md:pt-12 text-center';
+    card.style.cssText = 'width:100%;max-width:620px;height:auto;min-height:0;box-sizing:border-box;margin-inline:auto;justify-self:center;';
     card.innerHTML = `
         <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-theme-700 mb-3">${t('hadithOfTheDay')}</p>
         <p id="daily-hadith-text" class="text-base leading-relaxed text-[#101828]">...</p>
@@ -396,7 +422,7 @@ const renderExplore = (container) => {
         const grid = document.createElement('div');
         grid.className = `grid grid-cols-1 sm:grid-cols-2 gap-3 ${group.items.length === 6 ? 'lg:grid-cols-3' : group.items.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-2 max-w-4xl'}`;
         grid.innerHTML = group.items.map((link) => `
-            <button type="button" data-nav="${link.nav}" ${link.subNav ? `data-sub-nav="${link.subNav}"` : ''} class="surface-card p-4 flex items-center gap-3 text-left min-w-0 min-h-[72px]">
+            <button type="button" data-nav="${link.nav}" ${link.subNav ? `data-sub-nav="${link.subNav}"` : ''} class="surface-card explore-card p-4 flex items-center gap-3 text-left min-w-0 min-h-[72px]">
                 <div class="icon-square">
                     ${link.icon}
                 </div>
@@ -465,6 +491,9 @@ export const renderHomePage = (container, props) => {
         homeWrapper.appendChild(topRow);
         const dailyRow = document.createElement('div');
         dailyRow.className = 'daily-row';
+        // Inline row sizing; only the column count lives in CSS (.daily-row
+        // media query) so mobile stays single-column full width.
+        dailyRow.style.cssText = 'display:grid;gap:24px;width:100%;max-width:1280px;margin-inline:auto;justify-content:center;justify-items:center;align-items:start;box-sizing:border-box;';
         const dailyVerseCard = renderDailyVerse(dailyRow);
         const dailyHadithCard = renderDailyHadith(dailyRow);
         homeWrapper.appendChild(dailyRow);

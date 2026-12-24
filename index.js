@@ -41,6 +41,6 @@ App(rootElement);
 // PWA: register service worker (offline shell + last-read surahs/translations).
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});
   });
 }
