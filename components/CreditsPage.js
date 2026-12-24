@@ -75,25 +75,18 @@ export const renderCreditsPage = (container, props) => {
             <div class="space-y-4">
                 ${ORDER.map(domain => `
                 <section class="surface-card p-5 md:p-6">
-                    <h2 class="text-base font-bold text-[#101828] mb-2 flex items-center gap-3">
-                        <span class="diamond-dot" aria-hidden="true"></span>
+                    <h2 class="text-base font-bold text-[#101828] mb-2">
                         <a href="${SOURCE_URLS[domain]}" target="_blank" rel="noopener noreferrer" class="hover:text-theme-700"><bdi dir="ltr">${domain}</bdi></a>
                     </h2>
                     <p class="text-sm leading-relaxed text-slate-700">${escapeHtml(provides[domain])}</p>
                     ${domain === 'QuranEnc.com' ? '<p id="credits-current-translation" class="text-[12px] text-slate-600 mt-2"></p>' : ''}
                     <p class="text-[12px] text-slate-500 mt-3"><bdi dir="ltr">${linkifySource(`Source: ${domain}`)}</bdi></p>
                 </section>`).join('')}
-
-                <section class="surface-card p-5 md:p-6">
-                    <h2 class="text-base font-bold text-[#101828] mb-2 flex items-center gap-3">
-                        <span class="diamond-dot" aria-hidden="true"></span>${t('creditsTermsTitle')}
-                    </h2>
-                    <p class="text-sm leading-relaxed text-slate-700">${t('creditsTerms')}</p>
-                    <p class="text-sm leading-relaxed text-slate-700 mt-3">${t('creditsReportError')}
-                        <a href="mailto:admin@islamhouse.com" class="source-link">admin@islamhouse.com</a>
-                    </p>
-                </section>
             </div>
+
+            <p class="text-sm leading-relaxed text-slate-600 mt-6">${t('creditsReportError')}
+                <a href="mailto:admin@islamhouse.com" class="source-link">admin@islamhouse.com</a>
+            </p>
         </div>`;
 
     container.querySelector('#credits-back-btn')?.addEventListener('click', onBack);
