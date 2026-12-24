@@ -84,9 +84,6 @@ export const renderCreditsPage = (container, props) => {
                 </section>`).join('')}
             </div>
 
-            <p class="text-sm leading-relaxed text-slate-600 mt-6">${t('creditsReportError')}
-                <a href="mailto:admin@islamhouse.com" class="source-link">admin@islamhouse.com</a>
-            </p>
         </div>`;
 
     container.querySelector('#credits-back-btn')?.addEventListener('click', onBack);

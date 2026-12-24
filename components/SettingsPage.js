@@ -39,10 +39,6 @@ const BookIcon = ({ className = 'w-5 h-5' } = {}) => `
         <path d="M12 6c-1.5-1.6-3.8-2.5-7-2.5v14c3.2 0 5.5.9 7 2.5 1.5-1.6 3.8-2.5 7-2.5v-14c-3.2 0-5.5.9-7 2.5z"/>
         <path d="M12 6v14"/>
     </svg>`;
-const ChevronIcon = ({ className = 'w-4 h-4' } = {}) => `
-    <svg class="${className} rtl:-scale-x-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="m9 6 6 6-6 6"/>
-    </svg>`;
 
 export const renderSettingsPage = (container, props) => {
     const {
@@ -84,11 +80,6 @@ export const renderSettingsPage = (container, props) => {
         <div class="flex p-1 bg-white border border-[#e4e7ec] rounded-2xl w-full">
             ${options.map(([id, label]) => `<button type="button" data-${attr}="${id}" aria-pressed="${current === id}" class="flex-1 min-h-[44px] px-2 text-[13px] font-bold rounded-xl ${current === id ? 'btn-primary' : 'text-slate-600'}">${label}</button>`).join('')}
         </div>`;
-    const linkRow = (inner, label) => `
-        <span class="icon-square">${inner}</span>
-        <span class="flex-1 text-sm font-semibold text-[#101828] text-start">${label}</span>
-        <span class="text-slate-400">${ChevronIcon()}</span>`;
-
     container.innerHTML = `
         <div class="max-w-2xl mx-auto w-full pb-16">
             <header class="flex items-center gap-3 py-4 border-b border-[#e4e7ec] mb-6">
@@ -127,25 +118,26 @@ export const renderSettingsPage = (container, props) => {
                     ${row(t('range'), select('settings-range', t('range'), [1, 3, 5, 10, 20].map(n => [String(n), `${n} ${t('ayahs')}`]), stored('ayahRange', '1')))}
                 `)}
 
-                ${group(t('about'), `
-                    <button type="button" id="open-credits-btn" class="w-full flex items-center gap-3 px-5 py-3.5 hover:bg-slate-50">
-                        ${linkRow(BookIcon(), t('credits'))}
-                    </button>
-                    <a href="https://github.com/younesseddahby" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 px-5 py-3.5 hover:bg-slate-50">
-                        ${linkRow(GithubIcon({ className: 'w-5 h-5' }), 'GitHub')}
-                    </a>
-                    <a href="mailto:youness@eddahby.dev" class="flex items-center gap-3 px-5 py-3.5 hover:bg-slate-50">
-                        ${linkRow(EmailIcon({ className: 'w-5 h-5' }), '<span dir="ltr">youness@eddahby.dev</span>')}
-                    </a>
-                `)}
-
                 ${group(t('settingsData'), `
                     <button type="button" id="clear-ai-chat-btn" class="w-full min-h-[52px] px-5 text-start text-sm font-semibold text-slate-700 hover:bg-slate-50">${t('clearAiChat')}</button>
                     <button type="button" id="reset-settings-btn" class="w-full min-h-[52px] px-5 text-start text-sm font-semibold text-slate-700 hover:bg-slate-50">${t('resetDefaults')}</button>
                 `)}
             </div>
 
-            <p class="pt-8 text-center text-sm text-slate-500">${t('madeForCommunity')}</p>
+            <footer class="pt-8 text-center space-y-3">
+                <p class="text-sm font-medium text-slate-600">${t('madeForCommunity')}</p>
+                <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+                    <a href="https://github.com/younesseddahby" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-theme-700">
+                        ${GithubIcon({ className: 'w-4 h-4' })} GitHub
+                    </a>
+                    <button type="button" id="open-credits-btn" class="flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-theme-700">
+                        ${BookIcon({ className: 'w-4 h-4' })} ${t('credits')}
+                    </button>
+                    <a href="mailto:youness@eddahby.dev" class="flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-theme-700 break-all">
+                        ${EmailIcon({ className: 'w-4 h-4 shrink-0' })} youness@eddahby.dev
+                    </a>
+                </div>
+            </footer>
         </div>`;
 
     // App skips re-rendering this tab on toggle, so controls update in place.
