@@ -96,19 +96,19 @@
     <!-- Arabic Fonts Selection -->
     <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400;1,700&family=Noto+Naskh+Arabic:wght@400;700&family=Scheherazade+New:wght@400;700&family=Reem+Kufi:wght@400..700&family=Lateef&family=Alkalami&family=Vazirmatn:wght@100..900&family=Gulzar&family=Cairo:wght@200..900&family=Almarai:wght@300..800&family=Tajawal:wght@200..900&family=El+Messiri:wght@400..700&family=Changa:wght@200..800&family=Mada:wght@200..900&family=Harmattan:wght@400;700&family=Lalezar&family=Kufam:ital,wght@0,400..900;1,400..900&family=Aref+Ruqaa:wght@400;700&family=Mirza:wght@400..700&display=swap" rel="stylesheet">
 
-    <meta name="theme-color" content="#2563eb" />
+    <meta name="theme-color" content="#1d4ed8" />
 
     <style>
       :root {
-        --bg-light: 245 245 245; /* Slate 50 */    /* Slate 900 */
-        --text-light: 15 23 42;   /* Slate 900 */ /* Slate 50 */
-        --theme-primary: 181 137 0;
+        --bg-light: 255 255 255;
+        --text-light: 16 24 40;
+        --theme-primary: 29 78 216;
       }
 
       /* Base Themes */
       .theme-classic {
-        --bg-light: 245 245 245;
-        --text-light: 15 23 42;
+        --bg-light: 255 255 255;
+        --text-light: 16 24 40;
       }
       .theme-emerald {
         --bg-light: 244 244 245; /* Zinc 100 */ /* Zinc 900 */
@@ -126,21 +126,21 @@
       /* Glassmorphism */
       .glass {
         background: #ffffff;
-        border: 1px solid #e7e5e4;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        border: 1px solid #e4e7ec;
+        box-shadow: none;
       }
 
       .glass-card {
         background: #ffffff;
-        border: 1px solid #e7e5e4;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        border: 1px solid #e4e7ec;
+        box-shadow: none;
       }
 
       body {
         font-family: ui-sans-system, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
         background-color: rgb(var(--bg-light));
         color: rgb(var(--text-light));
-        transition: background-color 0.6s cubic-bezier(0.4, 0, 0.2, 1), color 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: none;
         -webkit-tap-highlight-color: transparent;
         overflow-x: hidden;
       }
@@ -152,7 +152,7 @@
       }
 
       h1, h2, h3, .font-display {
-        font-family: 'Playfair Display', serif;
+        font-family: Inter, ui-sans-system, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing: -0.02em;
       }
 
       .font-amiri { font-family: 'Amiri', serif; }
@@ -182,11 +182,11 @@
       ::-webkit-scrollbar { width: 6px; }
       ::-webkit-scrollbar-track { background: transparent; }
       ::-webkit-scrollbar-thumb { 
-        background-color: rgb(var(--theme-color-500-rgb, 181 137 0) / 0.3); 
+        background-color: rgb(var(--theme-color-500-rgb, 29 78 216) / 0.25); 
         border-radius: 10px; 
       }
       ::-webkit-scrollbar-thumb:hover { 
-        background-color: rgb(var(--theme-color-500-rgb, 181 137 0) / 0.6); 
+        background-color: rgb(var(--theme-color-500-rgb, 29 78 216) / 0.45); 
       }
 
       /* Animations */
@@ -202,9 +202,9 @@
         from { opacity: 0; transform: scale(0.95); }
         to { opacity: 1; transform: scale(1); }
       }
-      .fade-in { animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-      .animate-fade { animation: fadeIn 0.6s ease-out forwards; }
-      .animate-scale { animation: scaleIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      .fade-in { animation: none; }
+      .animate-fade { animation: none; }
+      .animate-scale { animation: none; }
       
       .stagger-1 { animation-delay: 0.1s; }
       .stagger-2 { animation-delay: 0.2s; }
@@ -291,13 +291,13 @@
         color: #1e293b;
         padding: 0.75rem 1.25rem;
         border-radius: 9999px;
-        box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+        box-shadow: none;
         font-size: 0.875rem;
         font-weight: 600;
         display: flex;
         align-items: center;
         gap: 0.5rem;
-        animation: toastIn 0.3s ease-out forwards;
+        animation: none;
         pointer-events: auto;
         border: 1px solid #e2e8f0;
       }
@@ -308,9 +308,7 @@
         0%, 100% { transform: translateY(0); }
         50% { transform: translateY(-10px); }
       }
-      .animate-float {
-        animation: float 3s ease-in-out infinite;
-      }
+      .animate-float { animation: none; }
     </style>
 
     <script>

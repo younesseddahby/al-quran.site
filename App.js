@@ -6,7 +6,7 @@ const lazyTab = (load, name) => async (container, props) => {
     container.innerHTML = '<div class="flex justify-center py-20"><div class="w-8 h-8 border-2 border-theme-500 border-t-transparent rounded-full animate-spin"></div></div>';
     let mod;
     try { mod = await load(); } catch (e) {
-        if (container.isConnected) container.innerHTML = '<div class="py-20 text-center"><p class="text-slate-600 font-medium mb-4">This section failed to load. Check your connection.</p><button class="px-5 min-h-[44px] bg-theme-600 text-white rounded-xl font-bold" onclick="location.reload()">Retry</button></div>';
+        if (container.isConnected) container.innerHTML = '<div class="py-20 text-center"><p class="text-slate-600 font-medium mb-4">This section failed to load. Check your connection.</p><button class="px-5 min-h-[44px] btn-primary rounded-xl font-bold" onclick="location.reload()">Retry</button></div>';
         return null;
     }
     if (!container.isConnected) return null;
@@ -118,7 +118,7 @@ const App = (rootElement) => {
 
     const renderHeader = () => {
         const isHidden = state.activeTab === 'settings' || (state.activeTab === 'quran' && state.isReaderMode);
-        header.className = isHidden ? 'hidden' : 'bg-white sticky top-0 z-40 border-b border-slate-200/50';
+        header.className = isHidden ? 'hidden' : 'bg-white sticky top-0 z-40 border-b border-[#e4e7ec]';
         if (isHidden) return;
 
         const isHome = state.activeTab === 'home';
@@ -130,7 +130,7 @@ const App = (rootElement) => {
         // navigation wasted work and reset its state, so only update those bits
         // unless the language changed or we moved between home and an inner tab.
         if (headerBuilt && lastHeaderLanguage === state.language && lastHeaderIsHome === isHome) {
-            const DESK_ACTIVE = ['text-theme-700', 'bg-theme-500/15', 'shadow-sm', 'font-bold', 'ring-1', 'ring-theme-500/20'];
+            const DESK_ACTIVE = ['text-theme-700', 'bg-theme-50', 'font-bold', 'ring-1', 'ring-theme-100'];
             const DESK_INACTIVE = ['text-slate-600', 'hover:bg-slate-100', 'hover:text-slate-900'];
             header.querySelectorAll('[data-tab]').forEach(b => {
                 const on = b.dataset.tab === state.activeTab;
@@ -145,21 +145,21 @@ const App = (rootElement) => {
                 <div class="flex justify-between items-center h-14 md:h-16">
                     <div class="flex items-center gap-2 md:gap-3">
                         ${!isHome ? `
-                            <button id="header-back-btn" class="p-2 -ml-2 rounded-full hover:bg-slate-100 transition-colors flex items-center gap-1 text-slate-600">
+                            <button id="header-back-btn" class="min-w-[44px] min-h-[44px] -ml-2 rounded-full hover:bg-slate-50 transition-colors flex items-center justify-center gap-1 text-slate-600" aria-label="Home">
                                 ${BackIcon({className: "w-5 h-5"})}
                             </button>
                         ` : ''}
-                        <h1 class="text-base md:text-lg font-bold text-slate-900 font-display tracking-tight">${t('appName')}</h1>
+                        <h1 class="text-base md:text-lg font-bold text-[#101828] tracking-tight">Al Quran <span class="text-theme-700">Web</span></h1>
                     </div>
                     <nav class="hidden lg:flex items-center gap-1 text-sm font-medium">
                          ${getTabs().map(tab => `
-                            <button data-tab="${tab.id}" class="flex items-center gap-2 px-4 py-1.5 rounded-full transition-colors ${state.activeTab === tab.id ? 'text-theme-700 bg-theme-500/15 shadow-sm font-bold ring-1 ring-theme-500/20' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}">
+                            <button data-tab="${tab.id}" class="flex items-center gap-2 px-4 py-1.5 rounded-full transition-colors ${state.activeTab === tab.id ? 'text-theme-700 bg-theme-50 font-bold ring-1 ring-theme-100' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}">
                                 ${tab.icon({className: "w-4 h-4"})} <span>${tab.label}</span>
                             </button>
                         `).join('')}
                     </nav>
                     <div class="flex items-center gap-2">
-                        <button id="header-settings-btn" class="p-2 rounded-full hover:bg-slate-100 transition-colors text-slate-600">
+                        <button id="header-settings-btn" class="min-w-[44px] min-h-[44px] rounded-full hover:bg-slate-50 transition-colors text-slate-600 flex items-center justify-center" aria-label="Settings">
                             ${SettingsIcon({className: "w-5 h-5"})}
                         </button>
                     </div>
@@ -187,7 +187,7 @@ const App = (rootElement) => {
 
     const renderMobileNav = () => {
         const isHidden = (state.isReaderMode && state.activeTab === 'quran') || state.activeTab === 'settings';
-        mobileNav.className = isHidden ? 'hidden' : 'lg:hidden fixed bottom-0 left-0 right-0 bg-white z-50 border-t border-slate-200/50 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.05)]';
+        mobileNav.className = isHidden ? 'hidden' : 'lg:hidden fixed bottom-0 left-0 right-0 bg-white z-50 border-t border-[#e4e7ec] pb-safe';
         mobileNavPlaceholder.className = isHidden ? 'hidden' : 'lg:hidden h-16';
         if (isHidden) return;
 
@@ -200,7 +200,7 @@ const App = (rootElement) => {
                 b.classList.remove(...(on ? MOB_INACTIVE : MOB_ACTIVE));
                 b.classList.add(...(on ? MOB_ACTIVE : MOB_INACTIVE));
                 const tile = b.querySelector('div');
-                tile?.classList.toggle('bg-theme-500/10', on);
+                tile?.classList.toggle('bg-theme-50', on);
                 const svg = b.querySelector('svg');
                 
             });
@@ -211,10 +211,10 @@ const App = (rootElement) => {
             <div class="flex items-center justify-around h-16 px-2 overflow-x-auto hide-scrollbar relative">
                 ${getTabs().map(tab => `
                     <button data-tab="${tab.id}" class="relative flex-shrink-0 flex flex-col items-center justify-center w-16 h-full space-y-1 transition-colors ${state.activeTab === tab.id ? 'text-theme-600' : 'text-slate-500 hover:text-slate-700'}">
-                        <div class="p-1.5 rounded-xl transition-colors ${state.activeTab === tab.id ? 'bg-theme-500/10' : ''}">
+                        <div class="p-1.5 rounded-xl transition-colors ${state.activeTab === tab.id ? 'bg-theme-50' : ''}">
                             ${tab.icon({className: `w-5 h-5`})}
                         </div>
-                        <span class="text-[10px] font-bold tracking-tight truncate w-full text-center transition-colors">${tab.mobileLabel}</span>
+                        <span class="text-[11px] font-bold tracking-tight truncate w-full text-center transition-colors">${tab.mobileLabel}</span>
                     </button>`).join('')}
             </div>`;
         mobileNav.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { 
@@ -347,7 +347,7 @@ const App = (rootElement) => {
         overlay.className = "fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6";
         overlay.innerHTML = `
             <div class="absolute inset-0 bg-slate-950/50" id="ai-modal-backdrop"></div>
-            <div class="relative w-full max-w-2xl bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden flex flex-col h-[85vh]">
+            <div class="relative w-full max-w-2xl bg-white rounded-2xl border border-[#e4e7ec] overflow-hidden flex flex-col h-[85vh]">
                 <div id="ai-modal-content" class="flex-1 overflow-hidden"></div>
             </div>
         `;
@@ -394,7 +394,7 @@ const App = (rootElement) => {
         const btn = document.createElement('button');
         btn.id = 'floating-ai-btn';
         btn.setAttribute('aria-label', t('aiAssistant') || 'AI assistant');
-        btn.className = "fixed bottom-20 right-4 lg:bottom-8 lg:right-8 w-14 h-14 rounded-2xl bg-theme-500 text-white shadow-md flex items-center justify-center z-50 transition-colors";
+        btn.className = "btn-primary fixed bottom-20 right-4 lg:bottom-8 lg:right-8 w-14 h-14 rounded-2xl flex items-center justify-center z-50 transition-colors";
         btn.innerHTML = `
             ${SparklesIcon({className: "w-7 h-7"})}
         `;

@@ -116,7 +116,7 @@ export const renderAIAssistant = (container, props) => {
             const content = msg.role === 'assistant' ? formatAssistantResponse(msg.text) : escapeHtml(msg.text);
 
             msgEl.innerHTML = `
-                <div class="max-w-[85%] px-4 py-3 rounded-xl text-sm leading-relaxed markdown-content break-words min-w-0 ${msg.role === 'user' ? 'bg-theme-600 text-white' : 'bg-white text-slate-800 border border-slate-200'}">
+                <div class="max-w-[85%] px-4 py-3 rounded-xl text-sm leading-relaxed markdown-content break-words min-w-0 ${msg.role === 'user' ? 'bg-[#101828] text-white' : 'bg-white text-slate-800 border border-[#e4e7ec]'}">
                     ${content}
                     ${msg.sources ? `<p class="mt-2 pt-2 border-t border-slate-200 text-[11px] text-slate-500 break-words">${escapeHtml(msg.sources)}</p>` : ''}
                 </div>

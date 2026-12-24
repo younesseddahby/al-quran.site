@@ -320,7 +320,7 @@ export const renderAdhanTimes = (container, props = {}) => {
 
         contentContainer.innerHTML = `
             <div class="space-y-6">
-                <div class="text-center p-6 md:p-8 bg-white rounded-xl shadow-sm border border-slate-200 relative overflow-hidden">
+                <div class="arch-card text-center px-6 pb-8 pt-12 md:px-8 md:pt-16 bg-white border border-[#e4e7ec] relative overflow-hidden">
                     <div class="absolute top-0 left-0 w-full h-0.5 bg-theme-500/20"></div>
                     <h3 class="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">${escapeHtml(t('prayerTimesFor', { location: locationString }))}</h3>
                     <p class="text-[11px] text-slate-500 mt-1 uppercase tracking-widest font-bold">${escapeHtml(t('calculationMethod', { method: meta?.method?.name || '' }))}</p>

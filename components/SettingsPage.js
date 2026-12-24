@@ -64,7 +64,7 @@ export const renderSettingsPage = (container, props) => {
                             <!-- Language & Text Section -->
                             <section id="section-language" class="scroll-mt-24 space-y-4">
                                 <div class="flex items-center gap-3 px-2">
-                                    <div class="w-8 h-8 rounded-xl bg-theme-500/10 flex items-center justify-center text-theme-600 shadow-sm border border-theme-500/10">
+                                    <div class="icon-square">
                                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" /></svg>
                                     </div>
                                     <h2 class="text-lg font-bold text-slate-900 tracking-tight">${t('languageAndText')}</h2>

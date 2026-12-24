@@ -741,29 +741,26 @@ export const renderQuranReader = (container, cache, props) => {
                 </div>
 
                 <div class="flex flex-wrap items-center gap-3 mb-6">
-                    <div class="flex p-1 bg-slate-100 rounded-xl w-fit" role="tablist" aria-label="Reading mode">
-                        <button data-reader-mode="mushaf" class="reader-mode-btn px-5 min-h-[44px] text-sm font-bold rounded-lg transition-colors ${state.mode === 'mushaf' ? 'bg-theme-600 text-white' : 'text-slate-600'}">${t('mushafMode')}</button>
-                        <button data-reader-mode="translation" class="reader-mode-btn px-5 min-h-[44px] text-sm font-bold rounded-lg transition-colors ${state.mode === 'translation' ? 'bg-theme-600 text-white' : 'text-slate-600'}">${t('translationMode')}</button>
+                    <div class="flex p-1 bg-white border border-[#e4e7ec] rounded-full w-fit" role="tablist" aria-label="Reading mode">
+                        <button data-reader-mode="mushaf" class="reader-mode-btn px-5 min-h-[44px] text-sm font-bold rounded-lg transition-colors ${state.mode === 'mushaf' ? 'btn-primary' : 'text-slate-600'}">${t('mushafMode')}</button>
+                        <button data-reader-mode="translation" class="reader-mode-btn px-5 min-h-[44px] text-sm font-bold rounded-lg transition-colors ${state.mode === 'translation' ? 'btn-primary' : 'text-slate-600'}">${t('translationMode')}</button>
                     </div>
                     <p class="text-sm text-slate-500">${state.mode === 'mushaf' ? 'Arabic only · full mushaf page · 604 pages' : 'Ayah by ayah · translation · tafsir · audio'}</p>
                 </div>
 
-                <div class="flex p-1 bg-slate-100 rounded-xl mb-8 w-fit">
-                    <button data-tab="surah" class="list-tab-btn px-6 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-colors ${state.listTab === 'surah' ? 'bg-white text-theme-600 shadow-sm' : 'text-slate-500'}">${t('surah')}</button>
-                    <button data-tab="juz" class="list-tab-btn px-6 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-colors ${state.listTab === 'juz' ? 'bg-white text-theme-600 shadow-sm' : 'text-slate-500'}">${t('juz')}</button>
-                    <button data-tab="verses" class="list-tab-btn px-6 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-colors ${state.listTab === 'verses' ? 'bg-white text-theme-600 shadow-sm' : 'text-slate-500'}">${t('verses')}</button>
+                <div class="flex p-1 bg-white border border-[#e4e7ec] rounded-full mb-8 w-fit max-w-full overflow-x-auto">
+                    <button data-tab="surah" class="list-tab-btn px-6 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-colors ${state.listTab === 'surah' ? 'bg-theme-50 text-theme-700' : 'text-slate-500'}">${t('surah')}</button>
+                    <button data-tab="juz" class="list-tab-btn px-6 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-colors ${state.listTab === 'juz' ? 'bg-theme-50 text-theme-700' : 'text-slate-500'}">${t('juz')}</button>
+                    <button data-tab="verses" class="list-tab-btn px-6 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-colors ${state.listTab === 'verses' ? 'bg-theme-50 text-theme-700' : 'text-slate-500'}">${t('verses')}</button>
                 </div>
 
                 <div id="surah-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8">
                     ${state.listTab === 'surah' ? filtered.map(s => `
-                        <div data-num="${s.number}" class="surah-card py-3 border-b border-slate-200/70 cursor-pointer group">
+                        <div data-num="${s.number}" class="surah-card min-h-[64px] py-3 border-b border-[#e4e7ec] cursor-pointer group">
                             
                             <div class="flex items-center gap-3">
                                 <div class="flex items-center gap-2.5 flex-1 min-w-0">
-                                    <div class="w-9 h-9 shrink-0 flex items-center justify-center bg-slate-100 rounded-xl font-bold text-slate-600 group-hover:bg-theme-500/10 group-hover:text-theme-600 transition-colors font-display">
-                                        <span class="text-sm">${s.number}</span>
-                                        
-                                    </div>
+                                    <div class="diamond-badge" aria-hidden="true"><span>${s.number}</span></div>
                                     <div class="min-w-0">
                                         <h3 class="font-bold text-sm md:text-base text-slate-800 group-hover:text-theme-600 transition-colors truncate tracking-tight">${s.englishName}</h3>
                                         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mt-0.5">${s.revelationType} · ${s.numberOfAyahs} ${t('ayahs')}</p>
@@ -778,12 +775,10 @@ export const renderQuranReader = (container, cache, props) => {
                             const mapping = JUZ_MAPPING.find(m => m.juz === j);
                             const surah = state.surahs.find(s => s.number === mapping.surah);
                             return `
-                            <div data-juz="${j}" class="juz-card py-3 border-b border-slate-200/70 cursor-pointer group">
+                            <div data-juz="${j}" class="juz-card min-h-[64px] py-3 border-b border-[#e4e7ec] cursor-pointer group">
                                 
                                 <div class="flex items-center gap-3">
-                                    <div class="w-10 h-10 shrink-0 flex items-center justify-center bg-slate-100 rounded-xl font-bold text-slate-600 group-hover:bg-theme-500/10 group-hover:text-theme-600 transition-colors font-display">
-                                        <span class="text-sm">${j}</span>
-                                    </div>
+                                    <div class="diamond-badge" aria-hidden="true"><span>${j}</span></div>
                                     <div class="min-w-0">
                                         <h3 class="font-bold text-sm md:text-base text-slate-800 group-hover:text-theme-600 transition-colors truncate tracking-tight">${t('juz')} ${j}</h3>
                                         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mt-0.5">${surah ? surah.englishName : ''} • ${t('ayah')} ${mapping.ayah}</p>
@@ -900,7 +895,7 @@ export const renderQuranReader = (container, cache, props) => {
 
         const percentageRead = (state.activeAyah / s.numberOfAyahs) * 100;
         contentArea.innerHTML = `
-                        <div id="reader-topbar" class="fixed top-0 inset-x-0 h-14 md:h-16 bg-white z-[60] border-b border-slate-200 flex items-center px-2 md:px-4 justify-between shadow-sm">
+                        <div id="reader-topbar" class="fixed top-0 inset-x-0 h-14 md:h-16 bg-white z-[60] border-b border-[#e4e7ec] flex items-center px-2 md:px-4 justify-between">
                 <div class="absolute bottom-0 left-0 h-0.5 bg-theme-600" style="width: ${percentageRead}%"></div>
                 
                 <div class="flex items-center gap-1">
@@ -916,7 +911,7 @@ export const renderQuranReader = (container, cache, props) => {
                 <div class="text-center flex flex-col items-center">
                     <div class="flex items-center gap-3">
                         <h2 class="font-amiri text-xl md:text-2xl font-bold leading-none text-slate-900 drop-shadow-sm">${s.name}</h2>
-                        <button id="jump-trigger" class="px-3 py-1 bg-theme-600 text-white rounded-lg font-bold shadow-sm transition-colors text-[11px] uppercase tracking-widest">
+                        <button id="jump-trigger" class="btn-primary px-3 min-h-[44px] rounded-full font-bold transition-colors text-[11px] uppercase tracking-widest">
                             ${s.number}:${state.activeAyah}
                         </button>
                     </div>
@@ -995,7 +990,7 @@ export const renderQuranReader = (container, cache, props) => {
                         ${s.attribution ? `<p class="text-[11px] text-slate-500 mb-4">${escapeHtml(s.attribution)}</p>` : ''}
                         <div class="flex items-center justify-center gap-3 pb-2">
                             <button id="reader-footer-prev" class="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 hover:text-theme-600 hover:border-theme-500/40 transition-colors shadow-sm ${s.number === 1 ? 'opacity-40 cursor-not-allowed' : ''}" ${s.number === 1 ? 'disabled' : ''}>${t('prevSurah')}</button>
-                            <button id="reader-footer-next" class="px-4 py-2.5 bg-theme-600 text-white rounded-xl text-sm font-bold hover:bg-theme-700 transition-colors shadow-sm ${s.number === 114 ? 'opacity-40 cursor-not-allowed' : ''}" ${s.number === 114 ? 'disabled' : ''}>${t('nextSurah')}</button>
+                            <button id="reader-footer-next" class="btn-primary px-4 min-h-[44px] rounded-xl text-sm font-bold transition-colors ${s.number === 114 ? 'opacity-40 cursor-not-allowed' : ''}" ${s.number === 114 ? 'disabled' : ''}>${t('nextSurah')}</button>
                         </div>
                     </div>
                 </div>
@@ -1177,7 +1172,7 @@ export const renderQuranReader = (container, cache, props) => {
 
         modal.innerHTML = `
             <div class="absolute inset-0 bg-slate-950/80 pointer-events-auto" id="tafsir-backdrop"></div>
-            <div class="panel-content w-full max-w-2xl bg-white rounded-t-2xl shadow-md p-8 md:p-12 transition-transform duration-300 pointer-events-auto max-h-[90vh] overflow-y-auto border-t border-slate-200 relative z-10">
+            <div class="panel-content w-full max-w-2xl bg-white rounded-t-2xl border border-[#e4e7ec] p-8 md:p-12 pointer-events-auto max-h-[90vh] overflow-y-auto border-t border-slate-200 relative z-10">
                 <div class="w-16 h-1.5 bg-white/10 rounded-full mx-auto mb-10"></div>
                 
                 <div class="flex justify-between items-start mb-8">

@@ -208,8 +208,8 @@ const getLastRead = () => {
 // --- SECTION PIECES (one shared language: solid white cards, one
 // section header style, solid cards, no entrance animation) ---
 const sectionHeader = (title) => `
-    <h3 class="font-bold font-display text-lg text-slate-900 mb-4 flex items-center gap-2">
-        <span class="w-1.5 h-6 bg-theme-500 rounded-full"></span>
+    <h3 class="font-bold text-lg text-[#101828] mb-4 flex items-center gap-3 tracking-tight">
+        <span class="diamond-dot" aria-hidden="true"></span>
         ${title}
     </h3>
 `;
@@ -217,10 +217,12 @@ const sectionHeader = (title) => `
 const renderGreeting = (container) => {
     const now = new Date();
     const block = document.createElement('div');
+    block.className = 'islamic-hero border border-[#e4e7ec] rounded-2xl px-5 py-8 md:py-12 text-center overflow-hidden';
     block.innerHTML = `
-        <p class="text-sm text-slate-500 font-medium">${now.toLocaleDateString(getCurrentLanguage(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-        <h1 class="text-2xl md:text-3xl font-bold font-display text-slate-900 tracking-tight mt-1">${getGreeting()}</h1>
-        <p class="text-sm text-slate-500 font-medium mt-1"><span id="hijri-date">...</span></p>
+        <p dir="rtl" class="font-amiri text-4xl md:text-6xl leading-relaxed text-theme-700">ٱقْرَأْ بِٱسْمِ رَبِّكَ</p>
+        <h1 class="text-3xl md:text-5xl font-bold text-[#101828] tracking-tight mt-3">Read. Listen. Reflect.</h1>
+        <p class="text-sm md:text-base text-slate-600 font-medium mt-3">${getGreeting()} · ${now.toLocaleDateString(getCurrentLanguage(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · <span id="hijri-date">...</span></p>
+        <button type="button" data-nav="quran" class="btn-primary mt-6 px-6 min-h-[44px] rounded-full text-sm font-bold">${t('continueReading')}</button>
     `;
     container.appendChild(block);
 };
@@ -230,14 +232,14 @@ const renderGreeting = (container) => {
 const renderNextPrayerCard = (container, state) => {
     const card = document.createElement('div');
     card.id = 'next-prayer-card';
-    card.className = 'bg-white border border-slate-200 rounded-xl shadow-sm p-5';
+    card.className = 'surface-card p-5';
 
     const fill = () => {
         if (!state.prayerTimes) {
             card.innerHTML = `
                 <div class="flex items-center justify-between gap-4">
                     <div class="flex items-center gap-4">
-                        <div class="w-11 h-11 shrink-0 rounded-xl bg-theme-500/10 flex items-center justify-center text-theme-600">
+                        <div class="icon-square">
                             ${ClockIcon({ className: 'w-5 h-5' })}
                         </div>
                         <div>
@@ -245,7 +247,7 @@ const renderNextPrayerCard = (container, state) => {
                             <p class="text-xs text-slate-500 mt-0.5">${t('setupPrayerTimes')}</p>
                         </div>
                     </div>
-                    <button type="button" data-nav="adhan" class="shrink-0 px-4 py-2.5 bg-theme-600 text-white text-xs font-bold rounded-xl">${t('setupNow')}</button>
+                    <button type="button" data-nav="adhan" class="btn-primary shrink-0 px-4 min-h-[44px] text-xs font-bold rounded-xl">${t('setupNow')}</button>
                 </div>
             `;
             return;
@@ -256,7 +258,7 @@ const renderNextPrayerCard = (container, state) => {
         card.innerHTML = `
             <div class="flex items-center justify-between gap-4">
                 <div class="flex items-center gap-4 min-w-0">
-                    <div class="w-11 h-11 shrink-0 rounded-xl bg-theme-500/10 flex items-center justify-center text-theme-600">
+                    <div class="icon-square">
                         ${ClockIcon({ className: 'w-5 h-5' })}
                     </div>
                     <div class="min-w-0">
@@ -285,9 +287,9 @@ const renderContinueReading = (container) => {
     card.dataset.nav = 'quran';
     card.dataset.surah = String(lastRead.surah);
     card.dataset.ayah = String(lastRead.ayah);
-    card.className = 'w-full text-left bg-white border border-slate-200 rounded-xl shadow-sm p-5 flex items-center gap-4';
+    card.className = 'surface-card w-full text-left p-5 flex items-center gap-4';
     card.innerHTML = `
-        <div class="w-11 h-11 shrink-0 rounded-xl bg-theme-500/10 flex items-center justify-center text-theme-600">
+        <div class="icon-square">
             ${BookOpenIcon({ className: 'w-5 h-5' })}
         </div>
         <div class="min-w-0 flex-1">
@@ -305,14 +307,14 @@ const renderContinueReading = (container) => {
 const renderDailyVerse = (container) => {
     const card = document.createElement('div');
     card.id = 'daily-ayah-widget';
-    card.className = 'block bg-white border border-slate-200 rounded-xl shadow-sm p-5';
+    card.className = 'arch-card block bg-white border border-[#e4e7ec] px-5 pb-6 pt-10 md:px-8 md:pt-14 text-center';
     card.innerHTML = `
-        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">${t('verseOfTheDay')}</p>
-        <p id="daily-ayah-arabic" dir="rtl" class="font-amiri text-lg leading-[1.9] text-right text-slate-800"></p>
-        <p id="daily-ayah-text" class="text-base leading-relaxed text-slate-800 mt-2">...</p>
+        <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-theme-700 mb-3">${t('verseOfTheDay')}</p>
+        <p id="daily-ayah-arabic" dir="rtl" class="font-amiri text-2xl md:text-3xl leading-[2] text-center text-[#101828]"></p>
+        <p id="daily-ayah-text" class="text-base leading-relaxed text-slate-600 mt-3">...</p>
         <p id="daily-ayah-ref" class="text-xs text-slate-500 font-medium mt-3"></p>
         <p id="daily-ayah-attribution" class="text-[11px] text-slate-500 mt-1"></p>
-        <button type="button" id="daily-ayah-share" class="mt-3 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[12px] font-bold text-slate-600">Share</button>
+        <button type="button" id="daily-ayah-share" class="mt-4 px-4 min-h-[44px] bg-white border border-[#e4e7ec] rounded-full text-[12px] font-bold text-slate-600">Share</button>
     `;
     container.appendChild(card);
     return card;
@@ -321,13 +323,13 @@ const renderDailyVerse = (container) => {
 const renderDailyHadith = (container) => {
     const card = document.createElement('div');
     card.id = 'daily-hadith-widget';
-    card.className = 'block bg-white border border-slate-200 rounded-xl shadow-sm p-5';
+    card.className = 'arch-card block bg-white border border-[#e4e7ec] px-5 pb-6 pt-10 md:px-8 md:pt-14 text-center';
     card.innerHTML = `
-        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Hadith of the Day</p>
-        <p id="daily-hadith-text" class="text-base leading-relaxed text-slate-800">...</p>
+        <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-theme-700 mb-3">Hadith of the Day</p>
+        <p id="daily-hadith-text" class="text-base leading-relaxed text-[#101828]">...</p>
         <p id="daily-hadith-ref" class="text-xs text-slate-500 font-medium mt-3"></p>
         <p class="text-[11px] text-slate-500 mt-1">Source: HadeethEnc.com</p>
-        <button type="button" id="daily-hadith-share" class="mt-3 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[12px] font-bold text-slate-600">Share</button>
+        <button type="button" id="daily-hadith-share" class="mt-4 px-4 min-h-[44px] bg-white border border-[#e4e7ec] rounded-full text-[12px] font-bold text-slate-600">Share</button>
     `;
     container.appendChild(card);
     return card;
@@ -367,8 +369,8 @@ const renderExplore = (container) => {
         const grid = document.createElement('div');
         grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3';
         grid.innerHTML = group.items.map((link) => `
-            <button type="button" data-nav="${link.nav}" ${link.subNav ? `data-sub-nav="${link.subNav}"` : ''} class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 flex items-center gap-3 text-left min-w-0">
-                <div class="w-11 h-11 shrink-0 rounded-xl bg-theme-500/10 flex items-center justify-center text-theme-600">
+            <button type="button" data-nav="${link.nav}" ${link.subNav ? `data-sub-nav="${link.subNav}"` : ''} class="surface-card p-4 flex items-center gap-3 text-left min-w-0 min-h-[72px]">
+                <div class="icon-square">
                     ${link.icon}
                 </div>
                 <div class="min-w-0">
@@ -400,7 +402,7 @@ const renderProphetStoriesSection = (container) => {
 
     storiesContainer.innerHTML = prophets.map((p) => `
         <button type="button" data-nav="stories" data-prophet-id="${p.id}" class="py-2 text-center flex flex-col items-center gap-2 min-w-0">
-            <div class="w-10 h-10 rounded-full bg-theme-500/10 flex items-center justify-center text-theme-600 font-amiri text-lg">
+            <div class="w-11 h-11 rounded-full bg-theme-50 border border-theme-100 flex items-center justify-center text-theme-700 font-amiri text-lg">
                 ${p.nameAr}
             </div>
             <span class="text-[11px] font-bold text-slate-700 break-words">${getCurrentLanguage() === 'ar' ? p.nameAr : p.name}</span>

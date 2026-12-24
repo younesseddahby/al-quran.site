@@ -250,7 +250,7 @@ export const renderQuiz = (container, props) => {
         return `
             <div class="space-y-6">
                 <h3 class="text-2xl font-bold text-slate-800 flex items-center gap-3 px-2">
-                    <span class="p-2 bg-yellow-500/10 rounded-xl text-yellow-500">
+                    <span class="p-2 bg-theme-600/10 rounded-xl text-theme-600">
                         ${TrophyIcon({className: 'w-6 h-6'})}
                     </span>
                     ${t('leaderboard')}
@@ -270,7 +270,7 @@ export const renderQuiz = (container, props) => {
                                 ${leaderboard.map((entry, index) => `
                                     <tr class="hover:bg-slate-50/50 transition-colors">
                                         <td class="px-3 md:px-6 py-4">
-                                            <span class="w-8 h-8 rounded-full flex items-center justify-center font-bold ${index === 0 ? 'bg-yellow-500 text-white' : index === 1 ? 'bg-slate-300 text-slate-700' : index === 2 ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-500'}">
+                                            <span class="w-8 h-8 rounded-full flex items-center justify-center font-bold ${index === 0 ? 'bg-theme-600 text-white' : index === 1 ? 'bg-slate-300 text-slate-700' : index === 2 ? 'bg-theme-700 text-white' : 'bg-slate-100 text-slate-500'}">
                                                 ${index + 1}
                                             </span>
                                         </td>
@@ -396,7 +396,7 @@ export const renderQuiz = (container, props) => {
         options.forEach((opt, idx) => {
             opt.disabled = true;
             if (idx === currentQuestion.c) {
-                opt.classList.add('bg-emerald-500', 'text-white', 'border-emerald-500', 'ring-4', 'ring-emerald-500/20');
+                opt.classList.add('bg-theme-600', 'text-white', 'border-theme-600', 'ring-4', 'ring-theme-600/20');
             } else if (idx === answerIndex) {
                 opt.classList.add('bg-red-500', 'text-white', 'border-red-500', 'ring-4', 'ring-red-500/20');
             }
@@ -569,7 +569,7 @@ export const renderQuiz = (container, props) => {
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         ${state.streak > 1 ? `
-                            <div class="flex items-center gap-1.5 px-3 py-1.5 bg-orange-500/10 text-orange-600 rounded-full text-xs font-bold">
+                            <div class="flex items-center gap-1.5 px-3 py-1.5 bg-theme-600/10 text-theme-700 rounded-full text-xs font-bold">
                                 ${TrophyIcon({className: 'w-3.5 h-3.5'})}
                                 <span>${state.streak} ${t('streak')}</span>
                             </div>
@@ -613,7 +613,7 @@ export const renderQuiz = (container, props) => {
                     </div>
 
                     <div class="mt-8 flex justify-center">
-                        <button type="button" id="hint-btn" class="flex items-center gap-2 px-6 py-3 rounded-xl bg-amber-500/10 text-amber-600 font-bold hover:bg-amber-500/20 transition-all disabled:opacity-30 disabled:grayscale" ${state.hintUsed ? 'disabled' : ''}>
+                        <button type="button" id="hint-btn" class="flex items-center gap-2 px-6 py-3 rounded-xl bg-theme-600/10 text-theme-700 font-bold hover:bg-theme-600/20 transition-all disabled:opacity-30 disabled:grayscale" ${state.hintUsed ? 'disabled' : ''}>
                             ${BrainIcon({className: 'w-5 h-5'})}
                             <span>${t('hint5050')}</span>
                         </button>
@@ -652,10 +652,10 @@ export const renderQuiz = (container, props) => {
         
         if (percentage < 50) {
             message = t('quizResultTryAgain');
-            colorClass = 'text-amber-600';
+            colorClass = 'text-theme-700';
         } else if (percentage === 100) {
             message = t('quizResultPerfect');
-            colorClass = 'text-emerald-600';
+            colorClass = 'text-theme-700';
         }
 
         container.innerHTML = `
@@ -683,7 +683,7 @@ export const renderQuiz = (container, props) => {
                             </div>
                             <div class="space-y-1">
                                 <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">${t('streak')}</p>
-                                <p class="text-3xl md:text-5xl font-bold text-orange-500 font-display">${state.maxStreak}</p>
+                                <p class="text-3xl md:text-5xl font-bold text-theme-600 font-display">${state.maxStreak}</p>
                             </div>
                         </div>
 
@@ -702,22 +702,22 @@ export const renderQuiz = (container, props) => {
                     <h3 class="text-2xl font-bold text-slate-800 px-6">${t('reviewAnswers')}</h3>
                     <div class="space-y-4">
                         ${state.userAnswers.map((ans, idx) => `
-                            <div class="p-5 md:p-6 rounded-xl bg-white border ${ans.isCorrect ? 'border-emerald-200' : 'border-red-200'} shadow-sm">
+                            <div class="p-5 md:p-6 rounded-xl bg-white border ${ans.isCorrect ? 'border-theme-200' : 'border-red-200'} shadow-sm">
                                 <div class="flex gap-4">
                                     <div class="mt-1 flex-shrink-0">
-                                        ${ans.isCorrect ? CheckCircleIcon({className: 'w-8 h-8 text-emerald-500'}) : XCircleIcon({className: 'w-8 h-8 text-red-500'})}
+                                        ${ans.isCorrect ? CheckCircleIcon({className: 'w-8 h-8 text-theme-600'}) : XCircleIcon({className: 'w-8 h-8 text-red-500'})}
                                     </div>
                                     <div class="space-y-4 flex-grow">
                                         <p class="text-base md:text-lg font-bold text-slate-900 leading-tight break-words">${idx + 1}. ${escapeHtml(ans.question)}</p>
                                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                                            <div class="p-4 rounded-xl min-w-0 ${ans.isCorrect ? 'bg-emerald-50' : 'bg-red-50'}">
+                                            <div class="p-4 rounded-xl min-w-0 ${ans.isCorrect ? 'bg-theme-50' : 'bg-red-50'}">
                                                 <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">${t('yourAnswer')}</p>
-                                                <p class="font-bold break-words ${ans.isCorrect ? 'text-emerald-700' : 'text-red-700'}">${escapeHtml(ans.userAnswer)}</p>
+                                                <p class="font-bold break-words ${ans.isCorrect ? 'text-theme-700' : 'text-red-700'}">${escapeHtml(ans.userAnswer)}</p>
                                             </div>
                                             ${!ans.isCorrect ? `
-                                                <div class="p-4 rounded-xl bg-emerald-50">
+                                                <div class="p-4 rounded-xl bg-theme-50">
                                                     <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">${t('correctAnswer')}</p>
-                                                    <p class="font-bold text-emerald-700 break-words">${escapeHtml(ans.correctAnswer)}</p>
+                                                    <p class="font-bold text-theme-700 break-words">${escapeHtml(ans.correctAnswer)}</p>
                                                 </div>
                                             ` : ''}
                                         </div>

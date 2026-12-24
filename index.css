@@ -88,3 +88,101 @@ input::placeholder, textarea::placeholder {
    regardless of device color scheme (dark mode was removed). */
 .quran-arabic-text { color: #1e293b; }
 body { color: #0f172a; }
+
+/* Direction B — White & Royal Blue Geometry.
+   One light theme: white surfaces, ink text, hairlines, royal blue
+   sparingly, black primary actions. No gradients, shadows or gold. */
+:root {
+  --b-white: #ffffff;
+  --b-ink: #101828;
+  --b-muted: #475467;
+  --b-line: #e4e7ec;
+  --b-royal: #1d4ed8;
+  --b-royal-soft: #eff6ff;
+}
+html, body { background: var(--b-white); color: var(--b-ink); }
+body { font-family: Inter, ui-sans-system, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+h1, h2, h3, .font-display { font-family: Inter, ui-sans-system, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; letter-spacing: -0.02em; }
+.quran-arabic-text { color: var(--b-ink); }
+
+/* Hairline cards everywhere; kill legacy shadows/radius drift. */
+.shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-inner { box-shadow: none !important; }
+.border-slate-200, .border-slate-200\/50, .border-slate-200\/70 { border-color: var(--b-line) !important; }
+.rounded-xl { border-radius: 14px; }
+.rounded-2xl { border-radius: 18px; }
+.surface-card {
+  background: var(--b-white);
+  border: 1px solid var(--b-line);
+  border-radius: 16px;
+  box-shadow: none;
+}
+.btn-primary {
+  background: var(--b-ink) !important;
+  color: #fff !important;
+  border: 1px solid var(--b-ink);
+}
+.btn-primary:hover { background: #1d2939 !important; }
+.icon-square {
+  width: 44px; height: 44px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 12px;
+  background: var(--b-royal-soft);
+  border: 1px solid #dbeafe;
+  color: var(--b-royal);
+}
+.diamond-dot {
+  width: 9px; height: 9px; flex-shrink: 0;
+  border: 1.5px solid var(--b-royal);
+  transform: rotate(45deg);
+}
+.diamond-badge {
+  width: 38px; height: 38px; flex-shrink: 0;
+  margin: 4px;
+  display: flex; align-items: center; justify-content: center;
+  border: 1.5px solid var(--b-royal);
+  color: var(--b-royal);
+  transform: rotate(45deg);
+  background: var(--b-white);
+  font-weight: 700; font-size: 13px;
+}
+.diamond-badge > span { transform: rotate(-45deg); }
+.surah-card:hover .diamond-badge, .juz-card:hover .diamond-badge { background: var(--b-royal-soft); }
+
+/* Hero only: faint eight-point star geometry. */
+.islamic-hero {
+  background-color: var(--b-white);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%231d4ed8' stroke-opacity='0.10'%3E%3Crect x='22' y='22' width='28' height='28'/%3E%3Crect x='22' y='22' width='28' height='28' transform='rotate(45 36 36)'/%3E%3Ccircle cx='36' cy='36' r='5'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 72px 72px;
+}
+/* Mihrab arch daily cards. */
+.arch-card { border-radius: 999px 999px 18px 18px; }
+@media (max-width: 640px) {
+  .arch-card { border-radius: 180px 180px 18px 18px; }
+  .islamic-hero { background-size: 56px 56px; }
+}
+/* Mushaf: white/blue double-rule frame, readable page. */
+.mushaf-frame {
+  border: 1.5px solid var(--b-royal);
+  outline: 1px solid var(--b-line);
+  outline-offset: 5px;
+  border-radius: 6px;
+  box-shadow: none;
+}
+.surah-band {
+  border: 1px solid var(--b-line);
+  border-top: 2px solid var(--b-royal);
+  background: var(--b-white);
+  border-radius: 4px;
+}
+/* Calm UI: no entrance/float animation anywhere. */
+.fade-in, .animate-fade, .animate-scale, .animate-float,
+.animate-bounce-subtle, .animate-spin-slow { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+button:not([role="switch"]) { min-height: 44px; }
+button[aria-label]:not([role="switch"]) { min-width: 44px; }
+input, select, textarea { border-color: var(--b-line); }
+input:focus, select:focus, textarea:focus { outline-color: var(--b-royal); }
+.islamic-hero, .arch-card { text-align: center; }
+.islamic-hero .font-amiri { color: var(--b-royal); }

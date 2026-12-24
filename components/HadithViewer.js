@@ -279,7 +279,7 @@ const renderHadithBooks = (container, props = {}) => {
     const card = document.createElement('div');
     const hadithNumber = hadith.hadithNumber;
     card.dataset.hadithNum = hadithNumber;
-    card.className = 'p-5 md:p-6 bg-white rounded-xl border border-slate-200 shadow-sm relative group overflow-hidden';
+    card.className = 'surface-card p-5 md:p-6 relative group overflow-hidden';
     
     const lang = getCurrentLanguage();
     const isAr = lang === 'ar';

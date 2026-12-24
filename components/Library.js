@@ -93,7 +93,7 @@ export const renderLibrary = (container, props = {}) => {
             ${state.items.length === 0 ? `<p class="text-sm text-slate-500 py-10 text-center">${esc(t('noResultsFound') || 'No results found.')}</p>` : ''}
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3" ${state.lang === 'ar' ? 'dir="rtl"' : ''}>
                 ${state.items.map((item, i) => `
-                <article class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 flex gap-4 h-full min-w-0">
+                <article class="surface-card p-4 flex gap-4 h-full min-w-0">
                     ${item.image && /^https?:\/\//i.test(item.image) ? `<img src="${esc(item.image)}" alt="" loading="lazy" class="w-16 h-20 object-cover rounded-lg shrink-0 bg-slate-100">` : ''}
                     <div class="min-w-0 flex-1">
                         <h3 class="font-bold text-sm text-slate-800 leading-snug break-words">${esc(item.title)}</h3>

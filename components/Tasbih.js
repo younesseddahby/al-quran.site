@@ -85,7 +85,7 @@ export const renderTasbih = (container, props = {}) => {
                                 ${ArrowLeftIcon({className: "w-4 h-4"})}
                             </button>
                             
-                            <button type="button" id="phrase-select-btn" aria-expanded="${state.showPhraseDropdown}" class="flex-1 p-4 md:p-5 bg-white rounded-2xl border border-slate-200/50 flex items-center justify-between group hover:border-theme-500/30 transition-all duration-300 min-w-0">
+                            <button type="button" id="phrase-select-btn" aria-expanded="${state.showPhraseDropdown}" class="surface-card flex-1 p-4 md:p-5 flex items-center justify-between group hover:border-theme-200 transition-colors min-w-0">
                                 <div class="text-left min-w-0 flex-grow pr-2">
                                     <p class="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">${t('currentPhrase')}</p>
                                     <h3 class="font-amiri text-xl md:text-2xl text-slate-800 truncate leading-[1.4]">${escapeHtml(phrase.ar)}</h3>
