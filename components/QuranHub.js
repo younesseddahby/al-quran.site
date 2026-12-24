@@ -10,14 +10,14 @@ export const renderQuranHub = (container, cache, props) => {
     let isInitialized = false;
 
     const render = () => {
-        const isReaderView = cache.readerView === 'reader';
+        const isReaderView = cache.readerView === 'reader' || cache.readerView === 'mushaf';
         
         // Only clear the container if we haven't rendered the toggle skeleton yet
         if (!isInitialized) {
             container.innerHTML = `
                 <div class="space-y-1 md:space-y-2">
                     <div id="quran-mode-toggle-wrap" class="flex justify-center pt-2 ${isReaderView ? 'hidden' : ''}">
-                        <div class="inline-flex p-1 bg-white rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/50">
+                        <div class="inline-flex p-1 bg-white rounded-2xl shadow-sm border border-slate-200">
                             <button data-mode="read" class="mode-btn px-4 sm:px-8 py-2 md:py-3 text-xs md:text-sm font-bold rounded-xl flex items-center gap-2 md:gap-2.5 transition-colors">
                                 ${QuranIcon({className: "w-4 h-4 md:w-5 md:h-5"})} <span>${t('read')}</span>
                             </button>
@@ -52,7 +52,7 @@ export const renderQuranHub = (container, cache, props) => {
 
         // Update Toggle visibility
         const toggleWrap = container.querySelector('#quran-mode-toggle-wrap');
-        const isReaderView = cache.readerView === 'reader';
+        const isReaderView = cache.readerView === 'reader' || cache.readerView === 'mushaf';
         if (toggleWrap) {
             if (isReaderView) toggleWrap.classList.add('hidden');
             else toggleWrap.classList.remove('hidden');
@@ -62,7 +62,7 @@ export const renderQuranHub = (container, cache, props) => {
         container.querySelectorAll('.mode-btn').forEach(btn => {
             const isActive = btn.dataset.mode === mode;
             btn.className = `mode-btn px-4 sm:px-8 py-2 md:py-3 text-xs md:text-sm font-bold rounded-xl flex items-center gap-2 md:gap-2.5 transition-colors ${
-                isActive ? 'bg-theme-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                isActive ? 'bg-theme-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
             }`;
         });
 

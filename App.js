@@ -4,7 +4,11 @@ import { renderHomePage } from './components/HomePage.js';
 // Heavy tabs are code-split: loaded on first visit, not with the reader.
 const lazyTab = (load, name) => async (container, props) => {
     container.innerHTML = '<div class="flex justify-center py-20"><div class="w-8 h-8 border-2 border-theme-500 border-t-transparent rounded-full animate-spin"></div></div>';
-    const mod = await load();
+    let mod;
+    try { mod = await load(); } catch (e) {
+        if (container.isConnected) container.innerHTML = '<div class="py-20 text-center"><p class="text-slate-600 font-medium mb-4">This section failed to load. Check your connection.</p><button class="px-5 min-h-[44px] bg-theme-600 text-white rounded-xl font-bold" onclick="location.reload()">Retry</button></div>';
+        return null;
+    }
     if (!container.isConnected) return null;
     container.innerHTML = '';
     return mod[name](container, props);
@@ -241,7 +245,7 @@ const App = (rootElement) => {
             if (state.activeTab === 'quran') {
                 // If we are already in the correct mode (reader vs list), skip.
                 // The reader topbar only exists in reader view.
-                const isCurrentlyReader = !!mainContent.querySelector('#reader-topbar');
+                const isCurrentlyReader = !!mainContent.querySelector('#reader-topbar, #mushaf-topbar');
                 if (isCurrentlyReader === state.isReaderMode) return;
             } else {
                 return;
@@ -277,6 +281,7 @@ const App = (rootElement) => {
                 CACHE.selectedSurah = { number: surahNumber };
                 CACHE.activeAyahForNav = ayahNumber;
                 CACHE.readerView = 'reader';
+                CACHE.readerMode = 'translation';
                 state.isAIModalOpen = false;
                 render();
             },
@@ -362,6 +367,7 @@ const App = (rootElement) => {
                 CACHE.selectedSurah = { number: nav.surahNumber };
                 CACHE.activeAyahForNav = nav.ayahNumber;
                 CACHE.readerView = 'reader';
+                CACHE.readerMode = 'translation';
                 state.isAIModalOpen = false;
                 render();
             }
@@ -466,7 +472,7 @@ const App = (rootElement) => {
             }
         };
 
-        if (state.activeTab === 'quran' && CACHE.selectedSurah && CACHE.readerView === 'reader') {
+        if (state.activeTab === 'quran' && CACHE.selectedSurah && (CACHE.readerView === 'reader' || CACHE.readerView === 'mushaf')) {
             const surahNum = CACHE.selectedSurah.number;
             const slug = Object.keys(SURAH_SLUGS).find(key => SURAH_SLUGS[key] === surahNum) || surahNum;
             const surahName = slug.toString().split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('-');
@@ -522,7 +528,7 @@ const App = (rootElement) => {
     const updateUrl = () => {
         let path = state.activeTab === 'home' ? '/' : `/${state.activeTab}`;
         
-        if (state.activeTab === 'quran' && CACHE.selectedSurah && CACHE.readerView === 'reader') {
+        if (state.activeTab === 'quran' && CACHE.selectedSurah && (CACHE.readerView === 'reader' || CACHE.readerView === 'mushaf')) {
             const surahNum = CACHE.selectedSurah.number;
             const slug = Object.keys(SURAH_SLUGS).find(key => SURAH_SLUGS[key] === surahNum) || surahNum;
             path = `/surah/${slug}`;
@@ -550,6 +556,7 @@ const App = (rootElement) => {
                 state.quranMode = 'read';
                 CACHE.selectedSurah = { number: surahNum };
                 CACHE.readerView = 'reader';
+                CACHE.readerMode = 'translation';
             }
         } else if (parts[0] === 'juz' && parts[1]) {
             const juzNum = parseInt(parts[1]);
@@ -561,7 +568,7 @@ const App = (rootElement) => {
                 state.activeTab = 'quran';
             }
         } else {
-            const validTabs = getTabs().map(t => t.id).concat(['settings', 'bookmarks', 'quiz', 'stories', 'sahaba', 'asma', 'qibla']);
+            const validTabs = getTabs().map(t => t.id).concat(['settings', 'bookmarks', 'quiz', 'stories', 'sahaba', 'asma', 'qibla', 'library', 'hisn', 'seerah']);
             if (validTabs.includes(parts[0])) {
                 state.activeTab = parts[0];
             }

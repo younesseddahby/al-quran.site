@@ -25,16 +25,16 @@ export const renderSettingsPage = (container, props) => {
         const BackIcon = isRtl ? ArrowRightIcon : ArrowLeftIcon;
 
         container.innerHTML = `
-            <div class="fade-in min-h-screen bg-slate-50 pb-32">
-                <header class="sticky top-0 z-30 glass border-b border-slate-200/50">
-                    <div class="w-full px-4 sm:px-6 lg:px-10 xl:px-12 h-14 flex items-center justify-between">
+            <div class="min-h-screen bg-slate-50 pb-32">
+                <header class="sticky top-0 z-30 bg-white border border-slate-200 border-x-0 border-t-0">
+                    <div class="w-full px-4 sm:px-6 lg:px-10 xl:px-12 py-3 flex items-center justify-between">
                         <div class="flex items-center gap-3">
-                            <button id="main-back-btn" class="p-2 rounded-xl hover:bg-slate-100 transition-colors text-slate-600 border border-slate-200">
+                            <button type="button" id="main-back-btn" aria-label="Back" class="p-2 rounded-xl hover:bg-slate-100 transition-colors text-slate-600 border border-slate-200">
                                 ${BackIcon({className: "w-5 h-5"})}
                             </button>
                             <div>
-                                <h1 class="text-base md:text-lg font-bold text-slate-900">${t('settings')}</h1>
-                                <p class="text-[9px] text-slate-500 font-bold uppercase tracking-wider">${t('customizeExperience') || 'Customize your experience'}</p>
+                                <h1 class="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">${t('settings')}</h1>
+                                <p class="text-sm text-slate-500">${t('customizeExperience') || 'Customize your experience'}</p>
                             </div>
                         </div>
                     </div>
@@ -49,8 +49,8 @@ export const renderSettingsPage = (container, props) => {
                                     <nav class="space-y-1.5">
                                         ${renderNavButton('language', t('languageAndText'), BookOpenIcon({className: "w-4 h-4"}), true)}
                                     </nav>
-                                    <div class="mt-8 pt-6 border-t border-slate-100">
-                                        <button id="reset-settings-btn" class="w-full flex items-center justify-center gap-2 p-2.5 rounded-lg text-slate-500 font-bold text-[11px] uppercase tracking-wider hover:bg-slate-100 transition-colors border border-slate-200">
+                                    <div class="mt-8 pt-6 border-t border-slate-200">
+                                        <button type="button" id="reset-settings-btn" class="w-full flex items-center justify-center gap-2 p-2.5 rounded-lg text-slate-500 font-bold text-[11px] uppercase tracking-wider hover:bg-slate-100 transition-colors border border-slate-200">
                                             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
                                             ${t('resetToDefaults') || 'Reset to Defaults'}
                                         </button>
@@ -77,13 +77,13 @@ export const renderSettingsPage = (container, props) => {
 
                             <!-- Footer -->
                             <div class="pt-4 pb-2 text-center space-y-3">
-                                <p class="text-sm font-medium text-slate-500">Made with ❤️ for the global Muslim community.</p>
-                                <div class="flex items-center justify-center gap-5">
+                                <p class="text-sm font-medium text-slate-500">Made for the global Muslim community.</p>
+                                <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
                                     <a href="https://github.com/younesseddahby" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-theme-600 transition-colors">
                                         ${GithubIcon({className: "w-4 h-4"})} GitHub
                                     </a>
-                                    <a href="mailto:youness@eddahby.dev" class="flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-theme-600 transition-colors">
-                                        ${EmailIcon({className: "w-4 h-4"})} youness@eddahby.dev
+                                    <a href="mailto:youness@eddahby.dev" class="flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-theme-600 transition-colors break-all">
+                                        ${EmailIcon({className: "w-4 h-4 shrink-0"})} youness@eddahby.dev
                                     </a>
                                 </div>
                             </div>
@@ -96,7 +96,7 @@ export const renderSettingsPage = (container, props) => {
     };
 
     const renderNavButton = (id, label, icon, isActive = false) => `
-        <button data-section="${id}" class="section-nav-btn w-full flex items-center gap-3 p-2.5 rounded-xl transition-colors hover:bg-slate-50 ${isActive ? 'text-theme-600 bg-theme-500/10' : 'text-slate-600'} font-bold text-xs group">
+        <button type="button" data-section="${id}" class="section-nav-btn w-full flex items-center gap-3 p-2.5 rounded-xl transition-colors hover:bg-slate-50 ${isActive ? 'text-theme-600 bg-theme-500/10' : 'text-slate-600'} font-bold text-xs group">
             <span class="p-1.5 rounded-lg bg-slate-50 group-hover:bg-white transition-colors shadow-sm border border-slate-200/50">
                 ${icon}
             </span>
@@ -122,11 +122,11 @@ export const renderSettingsPage = (container, props) => {
     
 
     const renderLanguageSelector = () => `
-        <div class="divide-y divide-slate-200 border border-slate-200 rounded-2xl bg-white overflow-hidden">
+        <div class="divide-y divide-slate-200 border border-slate-200 rounded-xl bg-white overflow-hidden">
             ${['ar', 'en', 'fr', 'es', 'id', 'tr'].map(l => `
-                <button data-lang="${l}" class="lang-btn w-full flex items-center justify-between px-4 py-3 text-sm font-bold transition-colors ${language === l ? 'text-theme-600' : 'text-slate-700 hover:bg-slate-50'}">
+                <button type="button" data-lang="${l}" aria-pressed="${language === l}" class="lang-btn w-full flex items-center justify-between px-4 py-3 text-sm font-bold transition-colors ${language === l ? 'text-theme-600' : 'text-slate-700 hover:bg-slate-50'}">
                     <span>${l === 'ar' ? 'العربية' : l === 'en' ? 'English' : l === 'fr' ? 'Français' : l === 'es' ? 'Español' : l === 'id' ? 'Indonesia' : 'Türkçe'}</span>
-                    ${language === l ? '<span>✓</span>' : ''}
+                    ${language === l ? CheckIcon({className: 'w-4 h-4 shrink-0'}) : ''}
                 </button>
             `).join('')}
         </div>
@@ -134,18 +134,18 @@ export const renderSettingsPage = (container, props) => {
 
 
     const renderReaderSettingsSelector = () => `
-        <div class="divide-y divide-slate-200 border border-slate-200 rounded-2xl bg-white overflow-hidden">
-            <button data-mode="translation" class="mode-btn w-full flex items-center justify-between px-4 py-3 text-sm font-bold transition-colors ${readerDisplayMode === 'translation' ? 'text-theme-600' : 'text-slate-700 hover:bg-slate-50'}">
+        <div class="divide-y divide-slate-200 border border-slate-200 rounded-xl bg-white overflow-hidden">
+            <button type="button" data-mode="translation" class="mode-btn w-full flex items-center justify-between px-4 py-3 text-sm font-bold transition-colors ${readerDisplayMode === 'translation' ? 'text-theme-600' : 'text-slate-700 hover:bg-slate-50'}">
                 <span>${t('translationOnly')}</span>
-                ${readerDisplayMode === 'translation' ? '<span class="mode-check">✓</span>' : ''}
+                ${readerDisplayMode === 'translation' ? '<span class="mode-check shrink-0">' + CheckIcon({className: 'w-4 h-4'}) + '</span>' : ''}
             </button>
-            <button data-mode="arabic" class="mode-btn w-full flex items-center justify-between px-4 py-3 text-sm font-bold transition-colors ${readerDisplayMode === 'arabic' ? 'text-theme-600' : 'text-slate-700 hover:bg-slate-50'}">
+            <button type="button" data-mode="arabic" class="mode-btn w-full flex items-center justify-between px-4 py-3 text-sm font-bold transition-colors ${readerDisplayMode === 'arabic' ? 'text-theme-600' : 'text-slate-700 hover:bg-slate-50'}">
                 <span>${t('arabicOnly') || 'Arabic only'}</span>
-                ${readerDisplayMode === 'arabic' ? '<span class="mode-check">✓</span>' : ''}
+                ${readerDisplayMode === 'arabic' ? '<span class="mode-check shrink-0">' + CheckIcon({className: 'w-4 h-4'}) + '</span>' : ''}
             </button>
-            <button data-mode="both" class="mode-btn w-full flex items-center justify-between px-4 py-3 text-sm font-bold transition-colors ${readerDisplayMode === 'both' ? 'text-theme-600' : 'text-slate-700 hover:bg-slate-50'}">
+            <button type="button" data-mode="both" class="mode-btn w-full flex items-center justify-between px-4 py-3 text-sm font-bold transition-colors ${readerDisplayMode === 'both' ? 'text-theme-600' : 'text-slate-700 hover:bg-slate-50'}">
                 <span>${t('showBoth')}</span>
-                ${readerDisplayMode === 'both' ? '<span class="mode-check">✓</span>' : ''}
+                ${readerDisplayMode === 'both' ? '<span class="mode-check shrink-0">' + CheckIcon({className: 'w-4 h-4'}) + '</span>' : ''}
             </button>
         </div>
     `;
@@ -163,7 +163,7 @@ export const renderSettingsPage = (container, props) => {
             if (on && !check) {
                 check = document.createElement('span');
                 check.className = 'mode-check';
-                check.textContent = '✓';
+                check.innerHTML = CheckIcon({className: 'w-4 h-4'});
                 btn.appendChild(check);
             } else if (!on && check) {
                 check.remove();

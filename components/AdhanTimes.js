@@ -5,10 +5,13 @@ import { t, getCurrentLanguage } from '../i18n.js';
 import { CloseIcon, ArrowLeftIcon, ArrowRightIcon } from './Icons.js';
 import { fetchWithRetry } from '../utils/fetchUtils.js';
 
+const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const parseStored = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } };
+
 const prayerOrder = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
 
 export const renderAdhanTimes = (container, props = {}) => {
-    const savedLocation = JSON.parse(localStorage.getItem('prayerLocation'));
+    const savedLocation = parseStored('prayerLocation');
     const isAutoLocation = localStorage.getItem('isAutoLocation') === 'true';
     const isRtl = getCurrentLanguage() === 'ar';
     const BackIcon = isRtl ? ArrowRightIcon : ArrowLeftIcon;
@@ -30,14 +33,14 @@ export const renderAdhanTimes = (container, props = {}) => {
 
     const render = () => {
         const locationInfo = state.location ? `
-            <div class="mt-4 p-4 bg-white rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
+            <div class="mt-4 p-4 bg-white rounded-xl border border-slate-200 shadow-sm relative overflow-hidden">
                                 <div class="flex items-center gap-3 relative z-10">
-                    <div class="w-10 h-10 rounded-xl glass border border-slate-200 dark:border-slate-800 text-theme-600 dark:text-theme-400 flex items-center justify-center shadow-sm">
+                    <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 text-theme-600 flex items-center justify-center shadow-sm">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                     </div>
                     <div>
                         <p class="text-[11px] font-bold text-slate-500 uppercase tracking-widest">${t('yourLocation')}</p>
-                        <p class="text-base font-bold text-slate-900 dark:text-white tracking-tight">${state.location.city}${state.location.country ? ', ' + state.location.country : ''}</p>
+                        <p class="text-base font-bold text-slate-900 tracking-tight">${escapeHtml(state.location.city)}${state.location.country ? ', ' + escapeHtml(state.location.country) : ''}</p>
                     </div>
                 </div>
             </div>
@@ -47,14 +50,14 @@ export const renderAdhanTimes = (container, props = {}) => {
             <div class="space-y-6 w-full">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
-                        <h2 class="text-xl font-bold text-slate-900 dark:text-white font-display tracking-tight">${t('adhanAndPrayerTimes')}</h2>
+                        <h2 class="text-2xl md:text-3xl font-bold text-slate-900 font-display tracking-tight">${t('adhanAndPrayerTimes')}</h2>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl p-5 md:p-6 shadow-sm border border-slate-200 space-y-5">
+                <div class="bg-white rounded-xl p-5 md:p-6 shadow-sm border border-slate-200 space-y-5">
                     <div class="flex items-center justify-between p-3.5 bg-slate-50 rounded-xl border border-slate-200">
                         <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-xl glass border border-slate-200 dark:border-slate-800 flex items-center justify-center text-theme-600 dark:text-theme-400 shadow-sm">
+                            <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-theme-600 shadow-sm">
                                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                             </div>
                             <div>
@@ -62,8 +65,8 @@ export const renderAdhanTimes = (container, props = {}) => {
                                 <p class="text-[11px] text-slate-500 uppercase tracking-widest font-bold mt-0.5">${state.isAutoLocation ? t('currentLocation') : t('manualLocation')}</p>
                             </div>
                         </div>
-                        <button id="auto-location-toggle" class="w-12 h-6 rounded-full transition-colors relative ${state.isAutoLocation ? 'bg-theme-600 shadow-sm' : 'bg-slate-200'}"
-                            <div class="absolute top-1 start-1 w-4 h-4 bg-white rounded-full shadow-sm transition-transform ${state.isAutoLocation ? 'ltr:translate-x-6 rtl:-translate-x-6' : ''}"></div>
+                        <button type="button" id="auto-location-toggle" role="switch" aria-checked="${state.isAutoLocation}" aria-label="Auto location" class="w-12 h-6 shrink-0 rounded-full transition-colors relative ${state.isAutoLocation ? 'bg-theme-600 shadow-sm' : 'bg-slate-200'}">
+                            <span class="absolute top-1 start-1 w-4 h-4 bg-white rounded-full shadow-sm transition-transform ${state.isAutoLocation ? 'ltr:translate-x-6 rtl:-translate-x-6' : ''}"></span>
                         </button>
                     </div>
 
@@ -71,14 +74,14 @@ export const renderAdhanTimes = (container, props = {}) => {
                         <form id="location-form" class="grid grid-cols-1 gap-4">
                             <div class="relative">
                                 <label for="city" class="block text-[11px] font-bold text-slate-600 uppercase tracking-widest mb-1.5 ml-1">${t('city')}</label>
-                                <input type="text" id="city" value="${state.location ? state.location.city : ''}" placeholder="${t('cityExample')}" class="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-theme-500/20 focus:border-theme-500 transition-colors text-sm font-medium placeholder:text-slate-500">
-                                <div id="city-suggestions" class="absolute z-20 w-full mt-1 bg-white rounded-xl shadow-md border border-slate-200 hidden max-h-60 overflow-auto custom-scrollbar"></div>
+                                <input type="text" id="city" value="${escapeHtml(state.location ? state.location.city : '')}" placeholder="${t('cityExample')}" class="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-theme-500/20 focus:border-theme-500 transition-colors text-sm font-medium placeholder:text-slate-500">
+                                <div id="city-suggestions" class="absolute z-20 w-full mt-1 bg-white rounded-xl shadow-sm border border-slate-200 hidden max-h-60 overflow-auto custom-scrollbar"></div>
                             </div>
                             <div>
                                 <label for="country" class="block text-[11px] font-bold text-slate-600 uppercase tracking-widest mb-1.5 ml-1">${t('country')}</label>
-                                <input type="text" id="country" value="${state.location ? state.location.country : ''}" placeholder="${t('countryExample')}" class="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-theme-500/20 focus:border-theme-500 transition-colors text-sm font-medium placeholder:text-slate-500">
+                                <input type="text" id="country" value="${escapeHtml(state.location ? state.location.country : '')}" placeholder="${t('countryExample')}" class="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-theme-500/20 focus:border-theme-500 transition-colors text-sm font-medium placeholder:text-slate-500">
                             </div>
-                            <div class="flex gap-2">
+                            <div class="flex flex-col sm:flex-row gap-2">
                                 <button type="button" id="use-my-location-btn" class="flex-1 px-4 py-3 bg-white border border-theme-500/30 text-theme-600 rounded-xl font-bold hover:bg-theme-500/10 transition-colors uppercase tracking-widest text-xs flex items-center justify-center gap-2">
                                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                                     ${t('useMyLocation') || 'Use My Location'}
@@ -147,8 +150,8 @@ export const renderAdhanTimes = (container, props = {}) => {
                 try {
                     const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&accept-language=en`);
                     const data = await res.json();
-                    const city = data.address.city || data.address.town || data.address.village || data.address.suburb || data.address.state || "Current Location";
-                    const country = data.address.country || "";
+                    const city = data.address?.city || data.address?.town || data.address?.village || data.address?.suburb || data.address?.state || "Current Location";
+                    const country = data.address?.country || "";
                     
                     state.location = { city, country, lat: latitude, lon: longitude };
                     localStorage.setItem('prayerLocation', JSON.stringify(state.location));
@@ -213,12 +216,13 @@ export const renderAdhanTimes = (container, props = {}) => {
         let nextPrayerName = null;
         let nextPrayerTime = Infinity;
 
-        const prayerTimesToday = prayerOrder.map(name => {
+        const prayerTimesToday = prayerOrder.filter(name => timings?.[name]).map(name => {
             const [hours, minutes] = timings[name].split(':').map(Number);
+            if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return null;
             const date = new Date(now);
             date.setHours(hours, minutes, 0, 0);
             return { name, date };
-        });
+        }).filter(Boolean);
 
         for (const prayer of prayerTimesToday) {
             if (prayer.date > now && prayer.date < nextPrayerTime) {
@@ -267,9 +271,9 @@ export const renderAdhanTimes = (container, props = {}) => {
         const countdownText = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
         
         countdownContainer.innerHTML = `
-            <p class="text-lg text-slate-600 dark:text-slate-400">
+            <p class="text-lg text-slate-600">
                 ${t('nextPrayerIn', { prayer: t(`prayer_${name}`) })}
-                <span class="font-bold text-xl text-theme-700 dark:text-theme-400 font-mono tracking-wider">${countdownText}</span>
+                <span class="font-bold text-xl text-theme-700 font-mono tracking-wider">${countdownText}</span>
             </p>
         `;
     };
@@ -280,14 +284,14 @@ export const renderAdhanTimes = (container, props = {}) => {
         if (state.highlightedPrayer) {
             const previousCard = container.querySelector(`#prayer-${state.highlightedPrayer}`);
             if (previousCard) {
-                previousCard.classList.remove('bg-theme-100', 'dark:bg-theme-900/30', 'border-theme-500/50');
+                previousCard.classList.remove('bg-theme-100', 'border-theme-500/50');
                 previousCard.querySelectorAll('p').forEach(p => p.classList.remove('text-white'));
             }
         }
 
         const highlightedCard = container.querySelector(`#prayer-${nextPrayerName}`);
         if (highlightedCard) {
-            highlightedCard.classList.add('bg-theme-100', 'dark:bg-theme-900/30', 'border-theme-500/50');
+            highlightedCard.classList.add('bg-theme-100', 'border-theme-500/50');
             
         }
         
@@ -315,18 +319,18 @@ export const renderAdhanTimes = (container, props = {}) => {
         const locationString = state.location && state.location.city ? `${state.location.city}${state.location.country ? ', ' + state.location.country : ''}` : t('currentLocation');
 
         contentContainer.innerHTML = `
-            <div class="fade-in space-y-6">
-                <div class="text-center p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-slate-200 relative overflow-hidden">
+            <div class="space-y-6">
+                <div class="text-center p-6 md:p-8 bg-white rounded-xl shadow-sm border border-slate-200 relative overflow-hidden">
                     <div class="absolute top-0 left-0 w-full h-0.5 bg-theme-500/20"></div>
-                    <h3 class="text-xl md:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">${t('prayerTimesFor', { location: locationString })}</h3>
-                    <p class="text-[9px] text-slate-500 dark:text-slate-400 mt-1 uppercase tracking-widest font-bold">${t('calculationMethod', { method: meta.method.name })}</p>
-                    <div id="countdown-container" class="mt-6 p-4 bg-white rounded-2xl border border-slate-200 inline-block"></div>
+                    <h3 class="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">${escapeHtml(t('prayerTimesFor', { location: locationString }))}</h3>
+                    <p class="text-[11px] text-slate-500 mt-1 uppercase tracking-widest font-bold">${escapeHtml(t('calculationMethod', { method: meta?.method?.name || '' }))}</p>
+                    <div id="countdown-container" class="mt-6 p-4 bg-white rounded-xl border border-slate-200 inline-block"></div>
                 </div>
-                <div class="divide-y divide-slate-200/70 dark:divide-slate-800">
+                <div class="divide-y divide-slate-200/70">
                     ${prayerOrder.map(prayer => `
                         <div id="prayer-${prayer}" class="prayer-card py-4 text-center transition-colors group">
-                            <p class="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3 group-hover:text-theme-500 transition-colors">${t(`prayer_${prayer}`)}</p>
-                            <p class="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white font-mono tracking-tight">${timings[prayer]}</p>
+                            <p class="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-3 group-hover:text-theme-500 transition-colors">${t(`prayer_${prayer}`)}</p>
+                            <p class="text-2xl md:text-3xl font-bold text-slate-900 font-mono tracking-tight">${escapeHtml(timings[prayer] || '--:--')}</p>
                         </div>
                     `).join('')}
                 </div>
@@ -346,7 +350,7 @@ export const renderAdhanTimes = (container, props = {}) => {
         try {
             const response = await fetchWithRetry(`https://nominatim.openstreetmap.org/search?city=${encodeURIComponent(query)}&format=json&accept-language=en&limit=5`);
             const data = await response.json();
-            state.citySuggestions = data.map(item => {
+            state.citySuggestions = (Array.isArray(data) ? data : []).map(item => {
                 const parts = item.display_name.split(', ');
                 const city = parts[0];
                 const country = parts[parts.length - 1];
@@ -368,7 +372,7 @@ export const renderAdhanTimes = (container, props = {}) => {
         if (state.citySuggestions.length > 0) {
             citySuggestionsContainer.classList.remove('hidden');
             citySuggestionsContainer.innerHTML = state.citySuggestions.map(s =>
-                `<div class="suggestion-item p-3 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700 text-sm border-b border-slate-50 dark:border-slate-700 last:border-0" data-city="${s.city}" data-country="${s.country}">${s.displayName}</div>`
+                `<button type="button" class="suggestion-item block w-full text-left p-3 cursor-pointer hover:bg-slate-50 text-sm border-b border-slate-50 last:border-0 break-words" data-city="${escapeHtml(s.city)}" data-country="${escapeHtml(s.country)}">${escapeHtml(s.displayName)}</button>`
             ).join('');
         } else {
             citySuggestionsContainer.classList.add('hidden');
@@ -438,6 +442,7 @@ export const renderAdhanTimes = (container, props = {}) => {
     };
     
     // --- Initial setup ---
+    document.addEventListener('click', closeSuggestionsOnClickOutside);
     render();
     if (state.isAutoLocation) {
         detectLocation();

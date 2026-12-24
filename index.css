@@ -83,3 +83,8 @@ input::placeholder, textarea::placeholder {
   opacity: 1;
 }
 
+
+/* Light-only readability guard: reading text is always dark on light,
+   regardless of device color scheme (dark mode was removed). */
+.quran-arabic-text { color: #1e293b; }
+body { color: #0f172a; }

@@ -394,25 +394,25 @@ export const renderHisnMuslim = (container) => {
         container.innerHTML = `
             <div class="space-y-6 fade-in">
                 <div class="flex flex-col gap-1">
-                    <h2 class="text-xl md:text-2xl font-bold text-slate-900 dark:text-white font-display tracking-tight">${t('hisnMuslim')}</h2>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">${t('hisnMuslimDesc')}</p>
+                    <h2 class="text-xl md:text-2xl font-bold text-slate-900 font-display tracking-tight">${t('hisnMuslim')}</h2>
+                    <p class="text-[11px] text-slate-500 font-medium">${t('hisnMuslimDesc')}</p>
                 </div>
-                <div class="divide-y divide-slate-200/70 dark:divide-slate-800">
+                <div class="divide-y divide-slate-200/70">
                     ${HISN_DATA.map(category => `
                         <div data-category-id="${category.id}" class="category-card py-3 cursor-pointer group relative overflow-hidden">
                             
                             <div class="flex justify-between items-start mb-2 relative z-10">
-                                <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400 group-hover:bg-theme-500/10 group-hover:text-theme-600 dark:group-hover:text-theme-400 transition-all duration-500 shadow-sm">
+                                <div class="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-theme-500/10 group-hover:text-theme-600 transition-all duration-500 shadow-sm">
                                     ${ShieldIcon({className: 'w-4.5 h-4.5'})}
                                 </div>
-                                <span class="text-[9px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500 bg-slate-100/50 dark:bg-slate-800/50 px-2 py-0.5 rounded-md group-hover:bg-theme-500/10 group-hover:text-theme-600 dark:group-hover:text-theme-400 transition-colors">${category.duas.length} ${t('duas') || 'Duas'}</span>
+                                <span class="text-[9px] font-bold uppercase tracking-widest text-slate-400 bg-slate-100/50 px-2 py-0.5 rounded-md group-hover:bg-theme-500/10 group-hover:text-theme-600 transition-colors">${category.duas.length} ${t('duas') || 'Duas'}</span>
                             </div>
                             <div class="relative z-10">
-                                <h3 class="text-base font-bold text-slate-900 dark:text-white font-amiri group-hover:text-theme-600 dark:group-hover:text-theme-400 transition-colors leading-tight">${category.title_ar}</h3>
-                                <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 font-bold uppercase tracking-wider opacity-80">${category.title_en}</p>
+                                <h3 class="text-base font-bold text-slate-900 font-amiri group-hover:text-theme-600 transition-colors leading-tight">${category.title_ar}</h3>
+                                <p class="text-[10px] text-slate-500 mt-0.5 font-bold uppercase tracking-wider opacity-80">${category.title_en}</p>
                             </div>
                             <div class="absolute bottom-3 right-3 opacity-0 group-hover:opacity-100 transition-all duration-500 translate-x-4 group-hover:translate-x-0">
-                                <div class="w-6 h-6 rounded-full bg-theme-500/10 flex items-center justify-center text-theme-600 dark:text-theme-400">
+                                <div class="w-6 h-6 rounded-full bg-theme-500/10 flex items-center justify-center text-theme-600">
                                     ${ChevronRightIcon({className: "w-3 h-3"})}
                                 </div>
                             </div>
@@ -439,41 +439,41 @@ export const renderHisnMuslim = (container) => {
 
         container.innerHTML = `
             <div class="space-y-6 fade-in">
-                <div class="flex items-center gap-3 mb-6 sticky top-16 md:top-20 z-30 glass py-2 -mx-4 px-4 sm:mx-0 sm:px-0 border-b border-slate-200/50 dark:border-slate-800/50">
-                    <button id="hisn-back-btn" class="p-1.5 rounded-xl glass hover:bg-theme-100 dark:hover:bg-theme-900/30 text-slate-900 dark:text-white transition-all active:scale-90 flex items-center gap-1 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center gap-3 mb-6 sticky top-16 md:top-20 z-30 glass py-2 -mx-4 px-4 sm:mx-0 sm:px-0 border-b border-slate-200/50">
+                    <button id="hisn-back-btn" class="p-1.5 rounded-xl glass hover:bg-theme-100 text-slate-900 transition-all active:scale-90 flex items-center gap-1 border border-slate-200 shadow-sm">
                         ${BackIcon({className: 'w-4 h-4'})}
                         <span class="text-[9px] font-bold uppercase tracking-wider pr-1">${t('back')}</span>
                     </button>
                     <div class="min-w-0">
-                        <h2 class="text-lg font-bold text-slate-900 dark:text-white font-amiri leading-tight truncate">${cat.title_ar}</h2>
-                        <p class="text-[9px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider truncate">${cat.title_en}</p>
+                        <h2 class="text-lg font-bold text-slate-900 font-amiri leading-tight truncate">${cat.title_ar}</h2>
+                        <p class="text-[9px] text-slate-500 font-bold uppercase tracking-wider truncate">${cat.title_en}</p>
                     </div>
                 </div>
 
                 <div class="space-y-4">
                     ${cat.duas.map((dua, index) => `
-                        <div class="glass-card rounded-2xl shadow-sm border border-slate-200/50 dark:border-slate-800/50 overflow-hidden group hover:border-theme-500/30 transition-all duration-300">
+                        <div class="glass-card rounded-2xl shadow-sm border border-slate-200/50 overflow-hidden group hover:border-theme-500/30 transition-all duration-300">
                             <div class="p-4 md:p-5 space-y-4">
                                 <div class="flex justify-between items-center">
-                                    <div class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[9px] font-bold text-slate-400 dark:text-slate-500 group-hover:bg-theme-500/10 group-hover:text-theme-600 transition-colors">
+                                    <div class="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-[9px] font-bold text-slate-400 group-hover:bg-theme-500/10 group-hover:text-theme-600 transition-colors">
                                         ${index + 1}
                                     </div>
                                     <div class="flex gap-2">
-                                        <button class="copy-btn p-1.5 rounded-lg glass border border-slate-200 dark:border-slate-800 hover:bg-theme-500 hover:text-white text-slate-400 transition-all active:scale-90" data-text="${dua.arabic}" title="${t('copy')}">
+                                        <button class="copy-btn p-1.5 rounded-lg glass border border-slate-200 hover:bg-theme-500 hover:text-white text-slate-400 transition-all active:scale-90" data-text="${dua.arabic}" title="${t('copy')}">
                                             ${CopyIcon({className: 'w-3.5 h-3.5'})}
                                         </button>
                                     </div>
                                 </div>
-                                <p class="text-right font-amiri text-xl md:text-2xl leading-[1.8] text-slate-800 dark:text-slate-200">${dua.arabic}</p>
+                                <p class="text-right font-amiri text-xl md:text-2xl leading-[1.8] text-slate-800">${dua.arabic}</p>
                                 ${lang !== 'ar' ? `
                                     <div class="space-y-2 pt-1">
-                                        <p class="text-[13px] text-slate-500 dark:text-slate-400 italic leading-relaxed">${dua.transliteration}</p>
-                                        <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-medium">${dua[lang === 'id' ? 'ind' : lang] || dua.translation}</p>
+                                        <p class="text-[13px] text-slate-500 italic leading-relaxed">${dua.transliteration}</p>
+                                        <p class="text-sm text-slate-700 leading-relaxed font-medium">${dua[lang === 'id' ? 'ind' : lang] || dua.translation}</p>
                                     </div>
                                 ` : ''}
                             </div>
-                            <div class="bg-slate-50/50 dark:bg-slate-900/50 px-4 py-2 flex justify-between items-center border-t border-slate-200/50 dark:border-slate-800/50">
-                                <span class="text-[9px] font-bold text-theme-600 dark:text-theme-400 bg-theme-500/10 px-2 py-0.5 rounded-md uppercase tracking-wider">${dua.reference}</span>
+                            <div class="bg-slate-50/50 px-4 py-2 flex justify-between items-center border-t border-slate-200/50">
+                                <span class="text-[9px] font-bold text-theme-600 bg-theme-500/10 px-2 py-0.5 rounded-md uppercase tracking-wider">${dua.reference}</span>
                             </div>
                         </div>
                     `).join('')}

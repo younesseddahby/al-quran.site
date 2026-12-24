@@ -4,6 +4,8 @@ import { t, getCurrentLanguage } from '../i18n.js';
 import { SAHABA_LIST, SAHABA_CONTENT } from '../src/data/sahabaData.js';
 import { BookOpenIcon, ArrowLeftIcon, ArrowRightIcon, ChevronRightIcon, SearchIcon, MoonIcon, UsersIcon } from './Icons.js';
 
+const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 export const renderSahabaStories = (container, props) => {
     const { onBack } = props;
     const lang = getCurrentLanguage();
@@ -20,7 +22,7 @@ export const renderSahabaStories = (container, props) => {
     const render = () => {
         container.innerHTML = '';
         const wrapper = document.createElement('div');
-        wrapper.className = 'w-full space-y-6 fade-in pb-20';
+        wrapper.className = 'w-full space-y-6 pb-20';
 
         if (state.view === 'list') {
             renderListView(wrapper);
@@ -45,11 +47,11 @@ export const renderSahabaStories = (container, props) => {
 
         wrapper.innerHTML = `
             <div class="flex items-center justify-between mb-8">
-                <button id="sahaba-back-btn" class="p-2 -ml-2 rounded-full glass hover:bg-theme-100 dark:hover:bg-theme-900/30 text-slate-600 dark:text-slate-300 transition-all active:scale-90 flex items-center gap-2 border border-slate-200 dark:border-slate-800">
+                <button type="button" id="sahaba-back-btn" class="p-2 -ml-2 rounded-full bg-white hover:bg-theme-100 text-slate-600 transition-all active:scale-90 flex items-center gap-2 border border-slate-200">
                     ${BackIcon({className: "w-5 h-5"})}
                     <span class="text-xs font-bold uppercase tracking-wider">${t('back')}</span>
                 </button>
-                <h2 class="text-2xl md:text-3xl font-bold font-display text-slate-900 dark:text-white">${t('sahabaStories') || 'Sahaba Stories'}</h2>
+                <h2 class="text-2xl md:text-3xl font-bold font-display text-slate-900">${t('sahabaStories') || 'Sahaba Stories'}</h2>
                 <div class="w-10"></div>
             </div>
 
@@ -57,23 +59,23 @@ export const renderSahabaStories = (container, props) => {
                 <div class="absolute inset-y-0 left-4 flex items-center pointer-events-none text-slate-400">
                     ${SearchIcon({className: 'w-5 h-5'})}
                 </div>
-                <input type="text" id="sahaba-search" placeholder="${t('searchSahaba') || 'Search Sahaba...'}" value="${state.searchQuery}" class="w-full pl-12 pr-4 py-4 glass border border-slate-200/50 dark:border-slate-800/50 rounded-2xl outline-none focus:ring-4 focus:ring-theme-500/20 focus:border-theme-500 transition-all shadow-lg text-slate-800 dark:text-white placeholder:text-slate-400">
+                <input type="text" id="sahaba-search" aria-label="Search Sahaba" placeholder="${t('searchSahaba') || 'Search Sahaba...'}" value="${escapeHtml(state.searchQuery)}" class="w-full pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-theme-500/20 focus:border-theme-500 transition-all text-sm text-slate-800 placeholder:text-slate-500">
             </div>
 
-            <div class="divide-y divide-slate-200/70 dark:divide-slate-800">
+            <div class="divide-y divide-slate-200/70">
                 ${filteredSahaba.map(sahaba => `
-                    <button data-sahaba-id="${sahaba.id}" class="story-card group py-3 text-left rtl:text-right flex items-center justify-between relative overflow-hidden">
+                    <button type="button" data-sahaba-id="${sahaba.id}" class="story-card group w-full py-3 text-left rtl:text-right flex items-center justify-between relative overflow-hidden">
                         
                         <div class="flex items-center gap-4 relative z-10">
-                            <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400 group-hover:bg-theme-500/10 group-hover:text-theme-600 dark:group-hover:text-theme-400 transition-all duration-500 shadow-sm">
+                            <div class="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-theme-500/10 group-hover:text-theme-600 transition-all duration-500 shadow-sm">
                                 ${UsersIcon({className: 'w-6 h-6'})}
                             </div>
                             <div>
-                                <h3 class="font-bold text-lg text-slate-900 dark:text-white group-hover:text-theme-600 dark:group-hover:text-theme-400 transition-colors">${isRtl ? sahaba.nameAr : t(sahaba.nameKey)}</h3>
-                                <p class="text-[10px] text-theme-600 dark:text-theme-400 font-bold uppercase tracking-wider mt-0.5">${t(sahaba.titleKey)}</p>
+                                <h3 class="font-bold text-lg text-slate-900 group-hover:text-theme-600 transition-colors">${escapeHtml(isRtl ? sahaba.nameAr : t(sahaba.nameKey))}</h3>
+                                <p class="text-[11px] text-theme-600 font-bold uppercase tracking-wider mt-0.5 break-words">${escapeHtml(t(sahaba.titleKey))}</p>
                             </div>
                         </div>
-                        <div class="relative z-10 w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 group-hover:bg-theme-500/10 group-hover:text-theme-600 dark:group-hover:text-theme-400 transition-all duration-500">
+                        <div class="relative z-10 w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 group-hover:bg-theme-500/10 group-hover:text-theme-600 transition-all duration-500">
                             ${ChevronRightIcon({className: 'w-5 h-5 rtl:rotate-180'})}
                         </div>
                     </button>
@@ -82,15 +84,15 @@ export const renderSahabaStories = (container, props) => {
             
             ${filteredSahaba.length === 0 ? `
                 <div class="text-center py-20">
-                    <div class="w-20 h-20 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400">
+                    <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400">
                         ${SearchIcon({className: 'w-10 h-10'})}
                     </div>
-                    <p class="text-slate-500 dark:text-slate-400">${t('noResultsFound') || 'No results found.'}</p>
+                    <p class="text-slate-500">${t('noResultsFound') || 'No results found.'}</p>
                 </div>
             ` : ''}
         `;
 
-        wrapper.querySelector('#sahaba-back-btn').onclick = onBack;
+        wrapper.querySelector('#sahaba-back-btn').onclick = () => onBack?.();
         
         const searchInput = wrapper.querySelector('#sahaba-search');
         searchInput.oninput = (e) => {
@@ -118,7 +120,7 @@ export const renderSahabaStories = (container, props) => {
         const sahaba = state.activeSahaba;
         const isRtl = lang === 'ar';
         const BackIcon = isRtl ? ArrowRightIcon : ArrowLeftIcon;
-        const content = SAHABA_CONTENT[lang][sahaba.id] || SAHABA_CONTENT.en[sahaba.id];
+        const content = SAHABA_CONTENT[lang]?.[sahaba.id] || SAHABA_CONTENT.en?.[sahaba.id] || '';
 
         const isBookmarked = (props.bookmarks?.sahaba || []).some(b => b.id === sahaba.id);
 
@@ -127,40 +129,39 @@ export const renderSahabaStories = (container, props) => {
 
         wrapper.innerHTML = `
             <div class="flex items-center justify-between mb-8">
-                <button id="story-back-btn" class="p-2 -ml-2 rounded-full glass hover:bg-theme-100 dark:hover:bg-theme-900/30 text-slate-600 dark:text-slate-300 transition-all active:scale-90 flex items-center gap-2 border border-slate-200 dark:border-slate-800">
+                <button type="button" id="story-back-btn" class="p-2 -ml-2 rounded-full bg-white hover:bg-theme-100 text-slate-600 transition-all active:scale-90 flex items-center gap-2 border border-slate-200">
                     ${BackIcon({className: "w-5 h-5"})}
                     <span class="text-xs font-bold uppercase tracking-wider">${t('back')}</span>
                 </button>
-                <button id="story-bookmark-btn" class="p-3 rounded-2xl glass border border-slate-200 dark:border-slate-800 transition-all active:scale-95 ${isBookmarked ? 'bg-theme-500/10 text-theme-600 dark:text-theme-400 border-theme-500/30' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'}">
+                <button type="button" id="story-bookmark-btn" aria-label="Bookmark" class="p-3 rounded-2xl bg-white border border-slate-200 transition-all active:scale-95 ${isBookmarked ? 'bg-theme-500/10 text-theme-600 border-theme-500/30' : 'text-slate-400 hover:text-slate-600'}">
                     <svg class="w-6 h-6" fill="${isBookmarked ? 'currentColor' : 'none'}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z" />
                     </svg>
                 </button>
             </div>
 
-            <article class="glass-card rounded-[2.5rem] p-6 md:p-16 shadow-md border border-slate-100 dark:border-slate-800 relative overflow-hidden">
-                <div class="absolute top-0 right-0 w-96 h-96 bg-theme-500/5 rounded-bl-[15rem] -mr-32 -mt-32"></div>
+            <article class="bg-white rounded-xl p-6 md:p-10 shadow-sm border border-slate-200 relative overflow-hidden">
                 
                 <div class="relative z-10 space-y-10">
                     <header class="text-center space-y-6">
-                        <div class="w-24 h-24 glass rounded-[2rem] flex items-center justify-center text-theme-600 dark:text-theme-400 mx-auto shadow-inner">
+                        <div class="w-16 h-16 bg-theme-500/10 border border-slate-200 rounded-xl flex items-center justify-center text-theme-600 mx-auto">
                             ${UsersIcon({className: 'w-12 h-12'})}
                         </div>
                         <div class="space-y-2">
-                             <h2 class="text-3xl md:text-5xl lg:text-6xl font-bold font-display text-slate-900 dark:text-white tracking-tight leading-tight">${isRtl ? sahaba.nameAr : t(sahaba.nameKey)}</h2>
-                             <p class="text-sm md:text-lg text-theme-600 dark:text-theme-400 font-bold uppercase tracking-[0.3em]">${t(sahaba.titleKey)}</p>
+                             <h2 class="text-2xl md:text-3xl font-bold font-display text-slate-900 tracking-tight leading-tight break-words">${escapeHtml(isRtl ? sahaba.nameAr : t(sahaba.nameKey))}</h2>
+                             <p class="text-sm text-theme-600 font-bold uppercase tracking-wider break-words">${escapeHtml(t(sahaba.titleKey))}</p>
                         </div>
                         <div class="flex items-center justify-center gap-4">
-                            <div class="h-px w-12 bg-slate-200 dark:bg-slate-800"></div>
-                            <span class="text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest text-[10px]">${t('sahabaStories') || 'Sahaba Stories'}</span>
-                            <div class="h-px w-12 bg-slate-200 dark:bg-slate-800"></div>
+                            <div class="h-px w-12 bg-slate-200"></div>
+                            <span class="text-slate-400 font-bold uppercase tracking-widest text-[11px]">${t('sahabaStories') || 'Sahaba Stories'}</span>
+                            <div class="h-px w-12 bg-slate-200"></div>
                         </div>
                     </header>
 
-                    <div class="space-y-8 text-slate-700 dark:text-slate-300">
+                    <div class="space-y-8 text-slate-700">
                         ${paragraphs.map((p, i) => `
-                            <p class="text-lg md:text-2xl leading-relaxed md:leading-loose text-justify ${i === 0 ? 'first-letter:text-5xl first-letter:font-bold first-letter:text-theme-600 first-letter:mr-3 first-letter:float-left rtl:first-letter:float-none rtl:first-letter:mr-0' : ''}">
-                                ${p.trim()}
+                            <p class="text-base md:text-lg leading-relaxed text-justify break-words ${i === 0 ? 'first-letter:text-5xl first-letter:font-bold first-letter:text-theme-600 first-letter:mr-3 first-letter:float-left rtl:first-letter:float-none rtl:first-letter:mr-0' : ''}">
+                                ${escapeHtml(p.trim())}
                             </p>
                         `).join('')}
                     </div>
@@ -168,7 +169,7 @@ export const renderSahabaStories = (container, props) => {
             </article>
 
             <div class="flex justify-center pt-12">
-                <button id="story-finish-btn" class="px-10 py-5 bg-theme-600 text-white rounded-2xl font-bold shadow-md hover:bg-theme-700 transition-all active:scale-95 flex items-center gap-3">
+                <button type="button" id="story-finish-btn" class="px-10 py-5 bg-theme-600 text-white rounded-2xl font-bold shadow-sm hover:bg-theme-700 transition-all active:scale-95 flex items-center gap-3">
                     ${t('done') || 'Done'}
                     ${ChevronRightIcon({className: 'w-5 h-5 rtl:rotate-180'})}
                 </button>

@@ -1,5 +1,4 @@
 import { t } from '../i18n.js';
-import { createSpinner } from './Spinner.js';
 import { CloseIcon, ChevronRightIcon } from './Icons.js';
 
 // Data for the 99 Names of Allah
@@ -106,6 +105,8 @@ const ASMA_UL_HUSNA = [
 ];
 
 
+const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 export const renderAsmaUlHusna = (container, { navigateTo }) => {
     let state = {
         selectedName: null,
@@ -116,7 +117,7 @@ export const renderAsmaUlHusna = (container, { navigateTo }) => {
         container.innerHTML = `
             <div class="space-y-4 pt-1">
                 <h2 class="text-2xl md:text-3xl font-bold text-slate-900 font-amiri">${t('asmaUlHusna')}</h2>
-                <input id="asma-search" type="text" placeholder="${t('searchSurahPlaceholder')}" class="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-sm placeholder:text-slate-500 focus:outline-none focus:border-theme-600">
+                <input id="asma-search" type="text" aria-label="Search names" placeholder="${t('searchSurahPlaceholder')}" class="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-sm placeholder:text-slate-500 focus:outline-none focus:border-theme-600">
                 <div class="divide-y divide-slate-200/70">
                     ${ASMA_UL_HUSNA.map(renderNameCard).join('')}
                 </div>
@@ -132,12 +133,12 @@ export const renderAsmaUlHusna = (container, { navigateTo }) => {
     };
 
     const renderNameCard = (name) => `
-        <div data-name-id="${name.id}" class="name-card flex items-baseline gap-3 py-2.5 cursor-pointer transition-colors">
+        <button type="button" data-name-id="${name.id}" class="name-card w-full text-left flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2.5 cursor-pointer transition-colors">
             <span class="w-6 shrink-0 text-xs font-bold text-slate-500">${name.id}</span>
-            <h3 class="font-amiri text-xl font-bold text-slate-800">${name.name_ar}</h3>
-            <p class="text-sm text-slate-600 mt-1">${name.transliteration}</p>
-            <p class="text-sm text-slate-600">${name.translation_en}</p>
-        </div>
+            <h3 class="font-amiri text-xl font-bold text-slate-800">${escapeHtml(name.name_ar)}</h3>
+            <p class="text-sm text-slate-600 mt-1">${escapeHtml(name.transliteration)}</p>
+            <p class="text-sm text-slate-600 break-words">${escapeHtml(name.translation_en)}</p>
+        </button>
     `;
 
     const attachEventListeners = () => {
@@ -183,21 +184,21 @@ export const renderAsmaUlHusna = (container, { navigateTo }) => {
         
         modalContainer.innerHTML = `
             <div id="asma-overlay" class="fixed inset-0 bg-black/60 z-40 opacity-0 transition-opacity duration-300"></div>
-            <div id="asma-panel" class="fixed bottom-0 left-0 right-0 z-50 glass-card rounded-t-2xl shadow-lg max-h-[85vh] flex flex-col translate-y-full transition-transform duration-300 ease-out">
-                <header class="p-4 border-b dark:border-slate-700 flex-shrink-0 text-center relative">
-                    <h3 class="text-2xl font-bold text-slate-800 dark:text-slate-100 font-amiri">${name_ar}</h3>
-                    <p class="text-slate-600 dark:text-slate-400">${transliteration} - ${translation_en}</p>
-                    <button id="close-asma-modal-btn" class="absolute top-2 right-2 p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700">${CloseIcon()}</button>
+            <div id="asma-panel" class="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-slate-200 rounded-t-2xl shadow-md max-h-[85vh] flex flex-col translate-y-full transition-transform duration-300 ease-out">
+                <header class="p-4 border-b border-slate-200 flex-shrink-0 text-center relative">
+                    <h3 class="text-2xl font-bold text-slate-800 font-amiri">${escapeHtml(name_ar)}</h3>
+                    <p class="text-slate-600 break-words">${escapeHtml(transliteration)} - ${escapeHtml(translation_en)}</p>
+                    <button type="button" id="close-asma-modal-btn" aria-label="Close" class="absolute top-2 right-2 p-2 rounded-full hover:bg-slate-100">${CloseIcon()}</button>
                 </header>
                 <main class="p-6 overflow-y-auto space-y-4">
-                    <p class="text-slate-700 dark:text-slate-300 leading-relaxed">${description_en}</p>
+                    <p class="text-slate-700 leading-relaxed break-words">${escapeHtml(description_en)}</p>
                     <div>
-                        <h4 class="font-bold text-slate-800 dark:text-slate-200 mb-2">${t('relatedVerses')}</h4>
+                        <h4 class="font-bold text-slate-800 mb-2">${t('relatedVerses')}</h4>
                         <div class="space-y-2">
                             ${verses.map(v => `
-                                <a href="#" class="verse-link block p-3 rounded-lg glass hover:bg-slate-200 dark:hover:bg-slate-700/50" data-surah="${v.surah}" data-ayah="${v.ayah}">
-                                    ${t('surah')} ${v.surah}, ${t('ayah')} ${v.ayah} <span class="text-theme-600 dark:text-theme-400 float-right">${ChevronRightIcon()}</span>
-                                </a>
+                                <button type="button" class="verse-link block w-full text-left p-3 rounded-lg bg-white border border-slate-200 hover:bg-slate-50" data-surah="${v.surah}" data-ayah="${v.ayah}">
+                                    ${t('surah')} ${v.surah}, ${t('ayah')} ${v.ayah} <span class="text-theme-600 float-right">${ChevronRightIcon()}</span>
+                                </button>
                             `).join('')}
                         </div>
                     </div>

@@ -9,11 +9,11 @@ export const renderSkeletonGrid = (count = 12, isTall = false) => {
     let skeletonHTML = '';
     for (let i = 0; i < count; i++) {
         skeletonHTML += `
-            <div class="bg-slate-200 dark:bg-slate-800/50 rounded-lg p-3 animate-pulse">
-                <div class="w-8 h-8 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mb-2"></div>
-                <div class="h-5 rounded bg-slate-300 dark:bg-slate-700 w-3/4 mx-auto"></div>
-                <div class="h-4 rounded bg-slate-300 dark:bg-slate-700 w-1/2 mx-auto mt-2"></div>
-                ${isTall ? '<div class="h-16 rounded bg-slate-300 dark:bg-slate-700 w-full mt-3"></div>' : '<div class="h-3 rounded bg-slate-300 dark:bg-slate-700 w-1/3 mx-auto mt-2"></div>'}
+            <div class="bg-slate-200 rounded-lg p-3 animate-pulse">
+                <div class="w-8 h-8 rounded-full bg-slate-300 mx-auto mb-2"></div>
+                <div class="h-5 rounded bg-slate-300 w-3/4 mx-auto"></div>
+                <div class="h-4 rounded bg-slate-300 w-1/2 mx-auto mt-2"></div>
+                ${isTall ? '<div class="h-16 rounded bg-slate-300 w-full mt-3"></div>' : '<div class="h-3 rounded bg-slate-300 w-1/3 mx-auto mt-2"></div>'}
             </div>
         `;
     }
@@ -23,13 +23,13 @@ export const renderSkeletonGrid = (count = 12, isTall = false) => {
 
 export const renderErrorState = (message, onRetry) => {
     const errorContainer = document.createElement('div');
-    errorContainer.className = 'text-center p-8 bg-red-50 dark:bg-red-900/50 rounded-lg mt-6 border border-red-200 dark:border-red-800 flex flex-col items-center gap-4';
+    errorContainer.className = 'text-center p-8 bg-red-50 rounded-lg mt-6 border border-red-200 flex flex-col items-center gap-4';
     
     errorContainer.innerHTML = `
-        <svg class="w-12 h-12 text-red-500 dark:text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <svg class="w-12 h-12 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
-        <p class="text-red-700 dark:text-red-300">${message}</p>
+        <p class="text-red-700">${message}</p>
     `;
 
     if (onRetry && typeof onRetry === 'function') {

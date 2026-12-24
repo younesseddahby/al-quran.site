@@ -8,6 +8,13 @@ import { GoogleGenAI } from "@google/genai";
 import { marked } from 'marked';
 import { fetchQuranEncListCached } from '../utils/quranEncCache.js';
 
+const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sanitizeHtml = (html) => String(html ?? '')
+    .replace(/<(script|style|iframe|object|embed|form|link|meta)[\s\S]*?<\/\1\s*>/gi)
+    .replace(/<\/?(script|style|iframe|object|embed|form|link|meta)[^>]*>/gi)
+    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi)
+    .replace(/(href|src)\s*=\s*("javascript:[^"]*"|'javascript:[^']*')/gi, '$1="#"');
+
 export const renderAIAssistant = (container, props) => {
     const { onBack, navigateTo } = props;
     const isRtl = getCurrentLanguage() === 'ar';
@@ -15,7 +22,8 @@ export const renderAIAssistant = (container, props) => {
     // Modal shell (overlay, backdrop, panel) lives in App.js and is
     // fixed at the source — no runtime normalization needed here anymore.
 
-    let messages = JSON.parse(localStorage.getItem('ai_chat_history') || '[]');
+    let messages = [];
+    try { const parsed = JSON.parse(localStorage.getItem('ai_chat_history') || '[]'); if (Array.isArray(parsed)) messages = parsed.filter(m => m && typeof m.text === 'string'); } catch (e) {}
     let isTyping = false;
 
     const pageContainer = document.createElement('div');
@@ -27,17 +35,17 @@ export const renderAIAssistant = (container, props) => {
     header.className = "flex items-center justify-between pb-4 mb-2 border-b border-slate-200";
     header.innerHTML = `
         <div class="flex items-center gap-3">
-            <button id="ai-back-btn" class="p-2 -ml-2 rounded-full hover:bg-slate-100 transition-colors" aria-label="${t('back')}">
+            <button type="button" id="ai-back-btn" class="p-2 -ml-2 rounded-full hover:bg-slate-100 transition-colors" aria-label="${t('back')}">
                 ${isRtl ? ArrowRightIcon({className: "w-5 h-5 text-slate-700"}) : ArrowLeftIcon({className: "w-5 h-5 text-slate-700"})}
             </button>
             <div>
-                <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <h2 class="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
                     ${SparklesIcon({className: "w-5 h-5 text-theme-600"})}
                     ${t('aiAssistant')}
                 </h2>
             </div>
         </div>
-        <button id="clear-chat-btn" class="p-2 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition-colors" title="${t('clearChat')}">
+        <button type="button" id="clear-chat-btn" aria-label="${escapeHtml(t('clearChat') || 'Clear chat')}" class="p-2 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition-colors" title="${escapeHtml(t('clearChat'))}">
             ${TrashIcon({className: "w-5 h-5"})}
         </button>
     `;
@@ -63,9 +71,9 @@ export const renderAIAssistant = (container, props) => {
     const inputArea = document.createElement('div');
     inputArea.className = "pt-3";
     inputArea.innerHTML = `
-        <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-2xl pl-4 pr-2 py-2 focus-within:border-theme-600 transition-colors">
-            <input type="text" id="ai-input" placeholder="${t('askPlaceholder') || 'Ask about a verse or a topic...'}" class="flex-1 min-w-0 bg-transparent text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none">
-            <button id="ai-send-btn" class="shrink-0 w-10 h-10 rounded-xl bg-theme-600 text-white hover:bg-theme-700 transition-colors flex items-center justify-center" aria-label="Send">
+        <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl pl-4 pr-2 py-2 focus-within:border-theme-600 transition-colors">
+            <input type="text" id="ai-input" aria-label="Message" placeholder="${t('askPlaceholder') || 'Ask about a verse or a topic...'}" class="flex-1 min-w-0 bg-transparent text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none">
+            <button type="button" id="ai-send-btn" class="shrink-0 w-10 h-10 rounded-xl bg-theme-600 text-white hover:bg-theme-700 transition-colors flex items-center justify-center" aria-label="Send">
                 ${SendIcon({className: "w-5 h-5"})}
             </button>
         </div>
@@ -82,16 +90,16 @@ export const renderAIAssistant = (container, props) => {
             welcome.className = "flex-1 flex flex-col justify-center py-6";
             welcome.innerHTML = `
                 <div class="text-center mb-6">
-                    <div class="w-12 h-12 mx-auto rounded-2xl bg-theme-600/10 flex items-center justify-center text-theme-600 mb-4">
+                    <div class="w-12 h-12 mx-auto rounded-xl bg-theme-600/10 flex items-center justify-center text-theme-600 mb-4">
                         ${SparklesIcon({className: "w-6 h-6"})}
                     </div>
                     <h3 class="font-bold text-slate-900 text-lg mb-1">${t('welcome') || 'Welcome'}!</h3>
                     <p class="text-sm text-slate-500 max-w-xs mx-auto leading-relaxed">${t('aiAssistantDesc') || 'I am your AI Islamic Assistant. Ask me anything about Islam or the Quran.'}</p>
                 </div>
-                <div class="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 overflow-hidden">
+                <div class="bg-white border border-slate-200 rounded-xl divide-y divide-slate-200 overflow-hidden">
                     ${suggestions.map(s => `
-                        <button class="suggestion-btn w-full flex items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors text-start">
-                            <span>${s}</span>
+                        <button type="button" class="suggestion-btn w-full flex items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors text-start">
+                            <span class="break-words">${escapeHtml(s)}</span>
                             ${isRtl ? ArrowLeftIcon({className: "w-4 h-4 shrink-0 text-slate-400"}) : ArrowRightIcon({className: "w-4 h-4 shrink-0 text-slate-400"})}
                         </button>
                     `).join('')}
@@ -105,12 +113,12 @@ export const renderAIAssistant = (container, props) => {
             const msgEl = document.createElement('div');
             msgEl.className = `flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`;
 
-            const content = msg.role === 'assistant' ? formatAssistantResponse(msg.text) : msg.text;
+            const content = msg.role === 'assistant' ? formatAssistantResponse(msg.text) : escapeHtml(msg.text);
 
             msgEl.innerHTML = `
-                <div class="max-w-[85%] px-4 py-3 rounded-2xl text-sm leading-relaxed markdown-content ${msg.role === 'user' ? 'bg-theme-600 text-white' : 'bg-white text-slate-800 border border-slate-200'}">
+                <div class="max-w-[85%] px-4 py-3 rounded-xl text-sm leading-relaxed markdown-content break-words min-w-0 ${msg.role === 'user' ? 'bg-theme-600 text-white' : 'bg-white text-slate-800 border border-slate-200'}">
                     ${content}
-                    ${msg.sources ? `<p class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500">${msg.sources}</p>` : ''}
+                    ${msg.sources ? `<p class="mt-2 pt-2 border-t border-slate-200 text-[11px] text-slate-500 break-words">${escapeHtml(msg.sources)}</p>` : ''}
                 </div>
             `;
             chatArea.appendChild(msgEl);
@@ -120,7 +128,7 @@ export const renderAIAssistant = (container, props) => {
             const typingEl = document.createElement('div');
             typingEl.className = "flex justify-start";
             typingEl.innerHTML = `
-                <div class="px-4 py-3 rounded-2xl bg-white border border-slate-200 text-sm text-slate-400">
+                <div class="px-4 py-3 rounded-xl bg-white border border-slate-200 text-sm text-slate-400">
                     ${t('loading') || 'Loading'}…
                 </div>
             `;
@@ -132,13 +140,13 @@ export const renderAIAssistant = (container, props) => {
 
     const formatAssistantResponse = (text) => {
         // Use marked for markdown
-        let formatted = marked.parse(text);
+        let formatted = sanitizeHtml(marked.parse(String(text ?? '')));
 
         // Detect Quran verses: (Surah Name X:Y)
         const verseRegex = /\(Surah\s+([A-Za-z\s-]+)\s+(\d+):(\d+)\)/g;
 
         formatted = formatted.replace(verseRegex, (match, surahName, surahNum, ayahNum) => {
-            return `<button class="verse-link text-theme-600 font-bold hover:underline" data-surah="${surahNum}" data-ayah="${ayahNum}">${match}</button>`;
+            return `<button type="button" class="verse-link text-theme-600 font-bold hover:underline" data-surah="${surahNum}" data-ayah="${ayahNum}">${match}</button>`;
         });
 
         return formatted;
@@ -149,7 +157,7 @@ export const renderAIAssistant = (container, props) => {
 
         const userMsg = { role: 'user', text: text.trim() };
         messages.push(userMsg);
-        localStorage.setItem('ai_chat_history', JSON.stringify(messages));
+        try { localStorage.setItem('ai_chat_history', JSON.stringify(messages)); } catch (e) {}
 
         isTyping = true;
         renderMessages();
@@ -187,7 +195,7 @@ export const renderAIAssistant = (container, props) => {
                         ]);
                         const meta = list.find(x => x.key === translationKey);
                         if (meta) {
-                            const name = meta.title.replace(/^(English|French|Spanish) Translation - /, '');
+                            const name = meta.title.replace(/^(English|French|Spanish) Translation - /);
                             quranEncAttribution = `${name}, version ${meta.version}. Source: QuranEnc.com`;
                         }
                         const blocks = [];
@@ -274,9 +282,10 @@ export const renderAIAssistant = (container, props) => {
                 }
             });
 
+            if (!response.text) throw new Error('AI service unavailable');
             const assistantMsg = { role: 'assistant', text: response.text, ...(quranEncAttribution ? { sources: `Translation/tafsir consulted: ${quranEncAttribution}` } : {}) };
             messages.push(assistantMsg);
-            localStorage.setItem('ai_chat_history', JSON.stringify(messages));
+            try { localStorage.setItem('ai_chat_history', JSON.stringify(messages)); } catch (e) {}
         } catch (error) {
             console.error('AI Error:', error);
             const errMsg = error?.message ?? '';

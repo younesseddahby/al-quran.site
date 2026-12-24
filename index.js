@@ -12,7 +12,7 @@ window.showToast = window.showToast || ((message, type = 'info') => {
   if (type === 'error') toast.style.borderLeft = '4px solid #ef4444';
   if (type === 'success') toast.style.borderLeft = '4px solid #10b981';
   
-  toast.innerHTML = `<span>${message}</span>`;
+  const span = document.createElement('span'); span.textContent = message; toast.appendChild(span);
   container.appendChild(toast);
   
   // Auto-remove

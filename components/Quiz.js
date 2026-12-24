@@ -2,6 +2,9 @@
 import { t, getCurrentLanguage } from '../i18n.js';
 import { ChevronRightIcon, ArrowLeftIcon, ArrowRightIcon, TrophyIcon, TimerIcon, BrainIcon, CheckCircleIcon, XCircleIcon, PlayIcon, RefreshIcon } from './Icons.js';
 
+const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const parseStoredArray = (key) => { try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+
 const QUIZ_DATA = {
     ar: {
         easy: {
@@ -165,7 +168,7 @@ export const renderQuiz = (container, props) => {
     const LEADERBOARD_KEY = 'islamic_quiz_leaderboard';
 
     const saveToLeaderboard = (score, level, category) => {
-        const leaderboard = JSON.parse(localStorage.getItem(LEADERBOARD_KEY) || '[]');
+        const leaderboard = parseStoredArray(LEADERBOARD_KEY);
         const entry = {
             score,
             level,
@@ -175,7 +178,7 @@ export const renderQuiz = (container, props) => {
         };
         leaderboard.push(entry);
         leaderboard.sort((a, b) => b.score - a.score);
-        localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(leaderboard.slice(0, 10)));
+        try { localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(leaderboard.slice(0, 10))); } catch (e) {}
     };
 
     const saveProgress = () => {
@@ -188,7 +191,7 @@ export const renderQuiz = (container, props) => {
             userAnswers: state.userAnswers,
             lang: getCurrentLanguage()
         };
-        localStorage.setItem('islamic_quiz_progress', JSON.stringify(progress));
+        try { localStorage.setItem('islamic_quiz_progress', JSON.stringify(progress)); } catch (e) {}
     };
 
     const clearProgress = () => {
@@ -198,10 +201,13 @@ export const renderQuiz = (container, props) => {
     const loadProgress = () => {
         const saved = localStorage.getItem('islamic_quiz_progress');
         if (saved) {
-            const parsed = JSON.parse(saved);
-            if (parsed.lang === getCurrentLanguage()) {
-                state.savedProgress = parsed;
-            }
+            try {
+                const parsed = JSON.parse(saved);
+                if (parsed.lang === getCurrentLanguage() && Array.isArray(parsed.questions) && parsed.questions.length
+                    && Number.isFinite(parsed.currentQuestionIndex) && parsed.currentQuestionIndex < parsed.questions.length) {
+                    state.savedProgress = parsed;
+                }
+            } catch (e) { clearProgress(); }
         }
     };
 
@@ -216,8 +222,8 @@ export const renderQuiz = (container, props) => {
         state.userAnswers = state.savedProgress.userAnswers;
         state.view = 'quiz';
         
-        state.timer = state.level === 'hard' ? 15 : (state.level === 'medium' ? 30 : 0);
-        if (state.timer > 0) startTimer();
+        state.timer = state.level === 'hard' ? 15 : (state.level === 'medium' ? 20 : 30);
+        startTimer();
         
         render();
     };
@@ -236,45 +242,45 @@ export const renderQuiz = (container, props) => {
     };
 
     const renderLeaderboard = () => {
-        const leaderboard = JSON.parse(localStorage.getItem(LEADERBOARD_KEY) || '[]');
+        const leaderboard = parseStoredArray(LEADERBOARD_KEY);
         if (leaderboard.length === 0) {
-            return `<div class="text-center opacity-60 py-8 glass-card rounded-2xl border border-slate-100 dark:border-slate-800">${t('noLeaderboardData')}</div>`;
+            return `<div class="text-center text-slate-500 py-8 bg-white rounded-xl border border-slate-200">${t('noLeaderboardData')}</div>`;
         }
 
         return `
             <div class="space-y-6">
-                <h3 class="text-2xl font-bold text-slate-800 dark:text-slate-200 flex items-center gap-3 px-2">
+                <h3 class="text-2xl font-bold text-slate-800 flex items-center gap-3 px-2">
                     <span class="p-2 bg-yellow-500/10 rounded-xl text-yellow-500">
                         ${TrophyIcon({className: 'w-6 h-6'})}
                     </span>
                     ${t('leaderboard')}
                 </h3>
-                <div class="glass-card rounded-[2.5rem] border border-slate-100 dark:border-slate-800 overflow-hidden shadow-sm">
+                <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm text-left rtl:text-right">
-                            <thead class="text-[10px] uppercase tracking-widest font-bold text-slate-400 bg-slate-50/50 dark:bg-slate-900/50">
+                            <thead class="text-[11px] uppercase tracking-widest font-bold text-slate-400 bg-slate-50/50">
                                 <tr>
-                                    <th class="px-6 py-4">${t('rank')}</th>
-                                    <th class="px-6 py-4">${t('name')}</th>
-                                    <th class="px-6 py-4">${t('score')}</th>
-                                    <th class="px-6 py-4">${t('date')}</th>
+                                    <th class="px-3 md:px-6 py-4">${t('rank')}</th>
+                                    <th class="px-3 md:px-6 py-4">${t('name')}</th>
+                                    <th class="px-3 md:px-6 py-4">${t('score')}</th>
+                                    <th class="px-3 md:px-6 py-4">${t('date')}</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                            <tbody class="divide-y divide-slate-200">
                                 ${leaderboard.map((entry, index) => `
-                                    <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-900/50 transition-colors">
-                                        <td class="px-6 py-4">
-                                            <span class="w-8 h-8 rounded-full flex items-center justify-center font-bold ${index === 0 ? 'bg-yellow-500 text-white' : index === 1 ? 'bg-slate-300 text-slate-700' : index === 2 ? 'bg-amber-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">
+                                    <tr class="hover:bg-slate-50/50 transition-colors">
+                                        <td class="px-3 md:px-6 py-4">
+                                            <span class="w-8 h-8 rounded-full flex items-center justify-center font-bold ${index === 0 ? 'bg-yellow-500 text-white' : index === 1 ? 'bg-slate-300 text-slate-700' : index === 2 ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-500'}">
                                                 ${index + 1}
                                             </span>
                                         </td>
-                                        <td class="px-6 py-4 font-bold text-slate-700 dark:text-slate-300">${entry.name}</td>
-                                        <td class="px-6 py-4">
-                                            <span class="px-3 py-1 rounded-full bg-theme-50 dark:bg-theme-900/20 text-theme-600 dark:text-theme-400 font-bold">
-                                                ${entry.score}
+                                        <td class="px-3 md:px-6 py-4 font-bold text-slate-700 break-words">${escapeHtml(entry.name || 'User')}</td>
+                                        <td class="px-3 md:px-6 py-4">
+                                            <span class="px-3 py-1 rounded-full bg-theme-50 text-theme-600 font-bold">
+                                                ${Number.isFinite(entry.score) ? entry.score : 0}
                                             </span>
                                         </td>
-                                        <td class="px-6 py-4 text-slate-400">${new Date(entry.date).toLocaleDateString()}</td>
+                                        <td class="px-3 md:px-6 py-4 text-slate-500 whitespace-nowrap">${Number.isNaN(Date.parse(entry.date)) ? '' : new Date(entry.date).toLocaleDateString()}</td>
                                     </tr>
                                 `).join('')}
                             </tbody>
@@ -288,8 +294,8 @@ export const renderQuiz = (container, props) => {
     const startQuiz = (level, category) => {
         const lang = getCurrentLanguage();
         const langData = QUIZ_DATA[lang] || QUIZ_DATA.en;
-        const levelData = langData[level];
-        const categoryQuestions = levelData[category] || levelData['quran'];
+        const levelData = langData[level] || langData.easy;
+        const categoryQuestions = levelData[category] || levelData['quran'] || [];
         
         state.level = level;
         state.category = category;
@@ -332,6 +338,7 @@ export const renderQuiz = (container, props) => {
         if (state.hintUsed || state.view !== 'quiz') return;
         
         const currentQuestion = state.questions[state.currentQuestionIndex];
+        if (!currentQuestion) return;
         const incorrectIndices = [];
         currentQuestion.a.forEach((ans, idx) => {
             if (idx !== currentQuestion.c) incorrectIndices.push(idx);
@@ -363,6 +370,7 @@ export const renderQuiz = (container, props) => {
     const handleAnswer = (answerIndex) => {
         clearInterval(state.timerInterval);
         const currentQuestion = state.questions[state.currentQuestionIndex];
+        if (!currentQuestion) return;
         const isCorrect = answerIndex === currentQuestion.c;
         
         if (isCorrect) {
@@ -396,7 +404,7 @@ export const renderQuiz = (container, props) => {
 
         saveProgress();
 
-        setTimeout(() => {
+        state.answerTimeout = setTimeout(() => {
             state.currentQuestionIndex++;
             state.hiddenAnswers = [];
             state.showExplanation = false;
@@ -419,16 +427,16 @@ export const renderQuiz = (container, props) => {
         const BackIcon = isRtl ? ArrowRightIcon : ArrowLeftIcon;
 
         container.innerHTML = `
-            <div class="w-full quiz-wide space-y-8 fade-in">
+            <div class="w-full quiz-wide space-y-8">
                 <div class="flex items-center justify-between mb-8">
                     <div class="flex items-center gap-4">
-                        <button id="quiz-back-btn" class="p-2 rounded-full glass hover:bg-theme-100 dark:hover:bg-theme-900/30 text-slate-600 dark:text-slate-400 transition-all border border-slate-200 dark:border-slate-800">
+                        <button type="button" id="quiz-back-btn" aria-label="Back" class="p-2 rounded-full bg-white hover:bg-theme-100 text-slate-600 transition-all border border-slate-200">
                             ${BackIcon({className: "w-5 h-5"})}
                         </button>
-                        <h2 class="text-3xl font-bold font-display text-slate-900 dark:text-white">${t('islamicQuiz')}</h2>
+                        <h2 class="text-2xl md:text-3xl font-bold font-display text-slate-900 tracking-tight">${t('islamicQuiz')}</h2>
                     </div>
                     ${state.savedProgress ? `
-                        <button id="resume-quiz-btn" class="flex items-center gap-2 px-4 py-2 bg-theme-100 dark:bg-theme-900/30 text-theme-700 dark:text-theme-400 font-bold rounded-full hover:bg-theme-200 dark:hover:bg-theme-900/50 transition-all animate-bounce">
+                        <button type="button" id="resume-quiz-btn" class="flex items-center gap-2 px-4 py-2 bg-theme-100 text-theme-700 font-bold rounded-full hover:bg-theme-200 transition-all">
                             ${PlayIcon({className: 'w-4 h-4'})} ${t('resumeQuiz') || 'Resume Quiz'}
                         </button>
                     ` : ''}
@@ -436,24 +444,23 @@ export const renderQuiz = (container, props) => {
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div class="space-y-6">
-                        <h3 class="text-xl font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                        <h3 class="text-xl font-bold text-slate-800 flex items-center gap-2">
                             ${BrainIcon({className: 'w-6 h-6 text-theme-500'})} ${t('selectLevel')}
                         </h3>
                         <div class="grid grid-cols-1 gap-4">
                             ${['easy', 'medium', 'hard'].map((lvl, idx) => `
-                                <button data-level="${lvl}" class="level-btn p-6 rounded-2xl border-2 border-slate-100 dark:border-slate-800 glass-card text-left transition-all hover:border-theme-500 hover:shadow-md hover:-translate-y-1 group relative overflow-hidden">
-                                    <div class="absolute top-0 right-0 w-24 h-24 bg-theme-500/5 rounded-bl-full -mr-8 -mt-8 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                                <button type="button" data-level="${lvl}" aria-pressed="false" class="level-btn p-4 md:p-6 rounded-xl border border-slate-200 bg-white text-left transition-all hover:border-theme-500 group relative overflow-hidden">
                                     <div class="flex justify-between items-center relative z-10">
                                         <div class="flex items-center gap-4">
-                                            <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xl font-bold text-slate-500 dark:text-slate-400 group-hover:bg-theme-500/10 group-hover:text-theme-600 dark:group-hover:text-theme-400 transition-all duration-500 shadow-sm">
+                                            <div class="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-xl font-bold text-slate-500 group-hover:bg-theme-500/10 group-hover:text-theme-600 transition-all duration-500 shadow-sm">
                                                 ${idx + 1}
                                             </div>
                                             <div>
-                                                <h4 class="font-bold text-lg capitalize text-slate-800 dark:text-slate-200 group-hover:text-theme-600 dark:group-hover:text-theme-400 transition-colors">${t(lvl)}</h4>
-                                                <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">${t(lvl + 'Desc')}</p>
+                                                <h4 class="font-bold text-lg capitalize text-slate-800 group-hover:text-theme-600 transition-colors">${t(lvl)}</h4>
+                                                <p class="text-sm text-slate-500 mt-0.5">${t(lvl + 'Desc')}</p>
                                             </div>
                                         </div>
-                                        <div class="text-slate-300 dark:text-slate-600 group-hover:text-theme-500 dark:group-hover:text-theme-400 transition-all transform group-hover:translate-x-1">
+                                        <div class="text-slate-300 group-hover:text-theme-500 transition-all transform group-hover:translate-x-1">
                                             ${ChevronRightIcon({className: `w-6 h-6 ${isRtl ? 'rotate-180' : ''}`})}
                                         </div>
                                     </div>
@@ -463,18 +470,17 @@ export const renderQuiz = (container, props) => {
                     </div>
 
                     <div class="space-y-6">
-                        <h3 class="text-xl font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                        <h3 class="text-xl font-bold text-slate-800 flex items-center gap-2">
                             ${TrophyIcon({className: 'w-6 h-6 text-theme-500'})} ${t('selectCategory')}
                         </h3>
                         <div class="grid grid-cols-2 gap-4">
                             ${['quran', 'hadith', 'sunnah', 'adhkar'].map(cat => `
-                                <button data-category="${cat}" class="category-btn p-6 rounded-2xl border-2 border-slate-100 dark:border-slate-800 glass-card text-center transition-all hover:border-theme-500 hover:shadow-md hover:-translate-y-1 group relative overflow-hidden">
-                                    <div class="absolute inset-0 bg-theme-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                                <button type="button" data-category="${cat}" aria-pressed="false" class="category-btn p-4 md:p-6 rounded-xl border border-slate-200 bg-white text-center transition-all hover:border-theme-500 group relative overflow-hidden">
                                     <div class="relative z-10">
-                                        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400 group-hover:bg-theme-500/10 group-hover:text-theme-600 dark:group-hover:text-theme-400 transition-all duration-500 shadow-sm group-hover:scale-110">
+                                        <div class="w-16 h-16 mx-auto mb-4 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-theme-500/10 group-hover:text-theme-600 transition-all duration-500 shadow-sm group-hover:scale-110">
                                             ${cat === 'quran' ? BrainIcon({className: 'w-8 h-8'}) : TrophyIcon({className: 'w-8 h-8'})}
                                         </div>
-                                        <h4 class="font-bold capitalize text-slate-800 dark:text-slate-200 group-hover:text-theme-600 dark:group-hover:text-theme-400 transition-colors">${t(cat)}</h4>
+                                        <h4 class="font-bold capitalize text-slate-800 group-hover:text-theme-600 transition-colors">${t(cat)}</h4>
                                     </div>
                                 </button>
                             `).join('')}
@@ -495,12 +501,16 @@ export const renderQuiz = (container, props) => {
 
         const updateSelection = () => {
             levelBtns.forEach(b => {
-                if (b.dataset.level === selectedLevel) b.classList.add('border-theme-500', 'bg-theme-50/50', 'dark:bg-theme-900/10', 'scale-[1.02]', 'ring-2', 'ring-theme-500/20');
-                else b.classList.remove('border-theme-500', 'bg-theme-50/50', 'dark:bg-theme-900/10', 'scale-[1.02]', 'ring-2', 'ring-theme-500/20');
+                const on = b.dataset.level === selectedLevel;
+                b.setAttribute('aria-pressed', String(on));
+                if (on) b.classList.add('border-theme-500', 'bg-theme-50', 'ring-2', 'ring-theme-500/20');
+                else b.classList.remove('border-theme-500', 'bg-theme-50', 'ring-2', 'ring-theme-500/20');
             });
             catBtns.forEach(b => {
-                if (b.dataset.category === selectedCategory) b.classList.add('border-theme-500', 'bg-theme-50/50', 'dark:bg-theme-900/10', 'scale-[1.02]', 'ring-2', 'ring-theme-500/20');
-                else b.classList.remove('border-theme-500', 'bg-theme-50/50', 'dark:bg-theme-900/10', 'scale-[1.02]', 'ring-2', 'ring-theme-500/20');
+                const on = b.dataset.category === selectedCategory;
+                b.setAttribute('aria-pressed', String(on));
+                if (on) b.classList.add('border-theme-500', 'bg-theme-50', 'ring-2', 'ring-theme-500/20');
+                else b.classList.remove('border-theme-500', 'bg-theme-50', 'ring-2', 'ring-theme-500/20');
             });
         };
 
@@ -523,7 +533,8 @@ export const renderQuiz = (container, props) => {
             if (!startBtn) {
                 startBtn = document.createElement('button');
                 startBtn.id = 'start-quiz-btn';
-                startBtn.className = 'w-full mt-8 py-5 bg-theme-600 text-white font-bold rounded-2xl shadow-md hover:bg-theme-700 transition-all active:scale-95 flex items-center justify-center gap-3 fade-in';
+                startBtn.type = 'button';
+                startBtn.className = 'w-full mt-8 py-4 bg-theme-600 text-white font-bold rounded-xl shadow-sm hover:bg-theme-700 transition-all active:scale-95 flex items-center justify-center gap-3';
                 startBtn.innerHTML = `${PlayIcon({className: 'w-5 h-5'})} ${t('startQuiz')}`;
                 container.querySelector('.quiz-wide').appendChild(startBtn);
             }
@@ -541,60 +552,60 @@ export const renderQuiz = (container, props) => {
 
     const renderQuizView = () => {
         const question = state.questions[state.currentQuestionIndex];
-        const progress = ((state.currentQuestionIndex + 1) / state.questions.length) * 100;
+        if (!question) { state.view = 'landing'; renderLanding(); return; }
+        const progress = state.questions.length ? ((state.currentQuestionIndex + 1) / state.questions.length) * 100 : 0;
 
         container.innerHTML = `
-            <div class="w-full space-y-8 fade-in">
-                <div class="flex justify-between items-center">
+            <div class="w-full space-y-8">
+                <div class="flex flex-wrap justify-between items-center gap-3">
                     <div class="flex items-center gap-4">
-                        <button id="quit-quiz-btn" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 text-slate-400 hover:text-red-500 transition-all" title="${t('quitAndSave') || 'Quit and Save'}">
+                        <button type="button" id="quit-quiz-btn" aria-label="Quit quiz" class="p-2 rounded-full hover:bg-black/5 text-slate-400 hover:text-red-500 transition-all" title="${t('quitAndSave') || 'Quit and Save'}">
                             ${XCircleIcon({className: 'w-6 h-6'})}
                         </button>
                         <div class="space-y-1">
-                            <p class="text-[10px] font-bold text-theme-600 dark:text-theme-400 uppercase tracking-[0.2em]">${t(state.level)} • ${t(state.category)}</p>
-                            <h3 class="text-sm font-bold text-slate-500 dark:text-slate-400">${t('question')} ${state.currentQuestionIndex + 1} ${t('of')} ${state.questions.length}</h3>
+                            <p class="text-[11px] font-bold text-theme-600 uppercase tracking-wider">${t(state.level)} • ${t(state.category)}</p>
+                            <h3 class="text-sm font-bold text-slate-500">${t('question')} ${state.currentQuestionIndex + 1} ${t('of')} ${state.questions.length}</h3>
                         </div>
                     </div>
-                    <div class="flex items-center gap-4">
+                    <div class="flex flex-wrap items-center gap-2">
                         ${state.streak > 1 ? `
-                            <div class="flex items-center gap-1.5 px-3 py-1.5 bg-orange-500/10 text-orange-600 dark:text-orange-400 rounded-full text-xs font-bold animate-bounce">
+                            <div class="flex items-center gap-1.5 px-3 py-1.5 bg-orange-500/10 text-orange-600 rounded-full text-xs font-bold">
                                 ${TrophyIcon({className: 'w-3.5 h-3.5'})}
                                 <span>${state.streak} ${t('streak')}</span>
                             </div>
                         ` : ''}
                         ${state.timer > 0 ? `
-                            <div class="flex items-center gap-2 px-4 py-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono font-bold border border-slate-200 dark:border-slate-700">
+                            <div class="flex items-center gap-2 px-4 py-2 rounded-full bg-slate-100 text-slate-700 font-mono font-bold border border-slate-200">
                                 ${TimerIcon({className: 'w-4 h-4'})}
                                 <span id="quiz-timer">${state.timer}</span>
                             </div>
                         ` : ''}
-                        <div class="px-4 py-2 rounded-full bg-theme-50 dark:bg-theme-900/20 text-theme-700 dark:text-theme-400 font-bold text-sm border border-theme-100 dark:border-theme-900/30">
+                        <div class="px-4 py-2 rounded-full bg-theme-50 text-theme-700 font-bold text-sm border border-theme-100">
                             ${state.score} ${t('points') || 'pts'}
                         </div>
                     </div>
                 </div>
 
-                <div class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-200 dark:border-slate-700">
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200">
                     <div class="h-full bg-theme-600 rounded-full transition-all duration-700 ease-out shadow-sm" style="width: ${progress}%"></div>
                 </div>
 
-                <div class="p-8 md:p-16 rounded-2xl glass-card border border-slate-100 dark:border-slate-800 shadow-lg relative overflow-hidden">
-                    <div class="absolute top-0 right-0 w-32 h-32 bg-theme-500/5 rounded-bl-full -mr-16 -mt-16"></div>
-                    <h2 class="text-2xl md:text-4xl font-bold text-slate-900 dark:text-white text-center leading-tight mb-12 relative z-10">${question.q}</h2>
+                <div class="p-5 md:p-10 rounded-xl bg-white border border-slate-200 shadow-sm relative overflow-hidden">
+                    <h2 class="text-xl md:text-3xl font-bold text-slate-900 text-center leading-tight mb-8 relative z-10 break-words">${escapeHtml(question.q)}</h2>
                     
                     <div class="grid grid-cols-1 gap-4 relative z-10">
                         ${question.a.map((ans, idx) => {
                             const isHidden = state.hiddenAnswers.includes(idx);
                             return `
-                                <button data-index="${idx}" class="quiz-option w-full p-6 rounded-2xl border-2 border-slate-100 dark:border-slate-800 text-left font-bold text-slate-700 dark:text-slate-300 hover:border-theme-500 hover:bg-theme-50/50 dark:hover:bg-theme-900/10 transition-all active:scale-[0.98] group ${isHidden ? 'opacity-0 pointer-events-none' : ''}">
+                                <button type="button" data-index="${idx}" class="quiz-option w-full p-4 md:p-5 rounded-xl border border-slate-200 text-left font-bold text-slate-700 hover:border-theme-500 hover:bg-theme-50 transition-all active:scale-[0.98] group ${isHidden ? 'opacity-0 pointer-events-none' : ''}" ${isHidden ? 'disabled tabindex="-1" aria-hidden="true"' : ''}>
                                     <div class="flex items-center justify-between">
-                                        <div class="flex items-center gap-4">
-                                            <div class="w-10 h-10 rounded-xl glass flex items-center justify-center text-sm text-slate-400 group-hover:bg-theme-600 group-hover:text-white transition-all">
+                                        <div class="flex items-center gap-4 min-w-0">
+                                            <div class="w-10 h-10 shrink-0 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-sm text-slate-500 group-hover:bg-theme-600 group-hover:text-white transition-all">
                                                 ${String.fromCharCode(65 + idx)}
                                             </div>
-                                            <span class="text-lg">${ans}</span>
+                                            <span class="text-base md:text-lg break-words min-w-0">${escapeHtml(ans)}</span>
                                         </div>
-                                        <div class="w-6 h-6 rounded-full border-2 border-slate-200 dark:border-slate-700 group-hover:border-theme-500 transition-all"></div>
+                                        <div class="w-6 h-6 shrink-0 rounded-full border-2 border-slate-200 group-hover:border-theme-500 transition-all"></div>
                                     </div>
                                 </button>
                             `;
@@ -602,16 +613,16 @@ export const renderQuiz = (container, props) => {
                     </div>
 
                     <div class="mt-8 flex justify-center">
-                        <button id="hint-btn" class="flex items-center gap-2 px-6 py-3 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold hover:bg-amber-500/20 transition-all disabled:opacity-30 disabled:grayscale" ${state.hintUsed ? 'disabled' : ''}>
+                        <button type="button" id="hint-btn" class="flex items-center gap-2 px-6 py-3 rounded-xl bg-amber-500/10 text-amber-600 font-bold hover:bg-amber-500/20 transition-all disabled:opacity-30 disabled:grayscale" ${state.hintUsed ? 'disabled' : ''}>
                             ${BrainIcon({className: 'w-5 h-5'})}
                             <span>${t('hint5050')}</span>
                         </button>
                     </div>
 
                     ${state.showExplanation ? `
-                        <div class="mt-8 p-6 bg-theme-50 dark:bg-theme-900/20 border border-theme-100 dark:border-theme-900/30 rounded-2xl animate-in fade-in slide-in-from-bottom-4">
-                            <p class="text-sm font-bold mb-2 text-theme-600 dark:text-theme-400 uppercase tracking-wider">${t('explanation')}</p>
-                            <p class="text-slate-700 dark:text-slate-300 leading-relaxed">${question.e || ''}</p>
+                        <div class="mt-8 p-5 bg-theme-50 border border-theme-100 rounded-xl">
+                            <p class="text-sm font-bold mb-2 text-theme-600 uppercase tracking-wider">${t('explanation')}</p>
+                            <p class="text-slate-700 leading-relaxed break-words">${escapeHtml(question.e || '')}</p>
                         </div>
                     ` : ''}
                 </div>
@@ -619,6 +630,8 @@ export const renderQuiz = (container, props) => {
         `;
 
         container.querySelector('#quit-quiz-btn').onclick = () => {
+            clearInterval(state.timerInterval);
+            clearTimeout(state.answerTimeout);
             saveProgress();
             state.view = 'landing';
             render();
@@ -632,53 +645,53 @@ export const renderQuiz = (container, props) => {
     };
 
     const renderResults = () => {
-        const percentage = (state.score / state.questions.length) * 100;
+        const correctCount = state.userAnswers.filter(a => a.isCorrect).length;
+        const percentage = state.questions.length ? (correctCount / state.questions.length) * 100 : 0;
         let message = t('quizResultGood');
-        let colorClass = 'text-theme-600 dark:text-theme-400';
+        let colorClass = 'text-theme-600';
         
         if (percentage < 50) {
             message = t('quizResultTryAgain');
-            colorClass = 'text-amber-600 dark:text-amber-400';
+            colorClass = 'text-amber-600';
         } else if (percentage === 100) {
             message = t('quizResultPerfect');
-            colorClass = 'text-emerald-600 dark:text-emerald-400';
+            colorClass = 'text-emerald-600';
         }
 
         container.innerHTML = `
-            <div class="w-full space-y-8 fade-in text-center">
-                <div class="p-12 md:p-20 rounded-2xl glass-card border border-slate-100 dark:border-slate-800 shadow-lg relative overflow-hidden">
-                    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-96 bg-theme-500/5 rounded-full -mt-48"></div>
+            <div class="w-full space-y-8 text-center">
+                <div class="p-6 md:p-12 rounded-xl bg-white border border-slate-200 shadow-sm relative overflow-hidden">
                     
                     <div class="relative z-10 space-y-8">
-                        <div class="w-28 h-28 mx-auto glass rounded-full flex items-center justify-center text-theme-600 dark:text-theme-400 shadow-inner">
+                        <div class="w-20 h-20 mx-auto bg-theme-500/10 border border-slate-200 rounded-full flex items-center justify-center text-theme-600">
                             ${TrophyIcon({className: 'w-14 h-14'})}
                         </div>
                         
                         <div class="space-y-3">
-                            <h2 class="text-4xl md:text-5xl font-bold font-display text-slate-900 dark:text-white">${t('quizCompleted')}</h2>
-                            <p class="text-xl md:text-2xl ${colorClass} font-bold">${message}</p>
+                            <h2 class="text-3xl md:text-4xl font-bold font-display text-slate-900 tracking-tight">${t('quizCompleted')}</h2>
+                            <p class="text-lg md:text-xl ${colorClass} font-bold">${message}</p>
                         </div>
 
-                        <div class="grid grid-cols-3 gap-8 py-10 border-y border-slate-100 dark:border-slate-800">
+                        <div class="grid grid-cols-3 gap-3 md:gap-8 py-8 border-y border-slate-200">
                             <div class="space-y-1">
                                 <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">${t('score')}</p>
-                                <p class="text-4xl md:text-5xl font-bold text-slate-900 dark:text-white font-display">${state.score}</p>
+                                <p class="text-3xl md:text-5xl font-bold text-slate-900 font-display">${state.score}</p>
                             </div>
                             <div class="space-y-1">
                                 <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">${t('accuracy')}</p>
-                                <p class="text-4xl md:text-5xl font-bold text-slate-900 dark:text-white font-display">${Math.round(percentage)}%</p>
+                                <p class="text-3xl md:text-5xl font-bold text-slate-900 font-display">${Math.round(percentage)}%</p>
                             </div>
                             <div class="space-y-1">
                                 <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">${t('streak')}</p>
-                                <p class="text-4xl md:text-5xl font-bold text-orange-500 font-display">${state.maxStreak}</p>
+                                <p class="text-3xl md:text-5xl font-bold text-orange-500 font-display">${state.maxStreak}</p>
                             </div>
                         </div>
 
                         <div class="flex flex-col sm:flex-row gap-4 justify-center pt-4">
-                            <button id="retry-quiz-btn" class="flex-1 px-8 py-5 bg-theme-600 text-white font-bold rounded-2xl shadow-md hover:bg-theme-700 transition-all active:scale-95 flex items-center justify-center gap-2">
+                            <button type="button" id="retry-quiz-btn" class="flex-1 px-8 py-4 bg-theme-600 text-white font-bold rounded-xl shadow-sm hover:bg-theme-700 transition-all active:scale-95 flex items-center justify-center gap-2">
                                 ${RefreshIcon({className: 'w-5 h-5'})} ${t('tryAgain')}
                             </button>
-                            <button id="finish-quiz-btn" class="flex-1 px-8 py-5 glass text-slate-700 dark:text-slate-300 font-bold rounded-2xl hover:bg-slate-200 dark:hover:bg-slate-700 transition-all active:scale-95">
+                            <button type="button" id="finish-quiz-btn" class="flex-1 px-8 py-4 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition-all active:scale-95">
                                 ${t('backToHome')}
                             </button>
                         </div>
@@ -686,25 +699,25 @@ export const renderQuiz = (container, props) => {
                 </div>
 
                 <div class="space-y-6 text-left rtl:text-right">
-                    <h3 class="text-2xl font-bold text-slate-800 dark:text-slate-200 px-6">${t('reviewAnswers')}</h3>
+                    <h3 class="text-2xl font-bold text-slate-800 px-6">${t('reviewAnswers')}</h3>
                     <div class="space-y-4">
                         ${state.userAnswers.map((ans, idx) => `
-                            <div class="p-8 rounded-[2.5rem] glass-card border ${ans.isCorrect ? 'border-emerald-100 dark:border-emerald-900/20' : 'border-red-100 dark:border-red-900/20'} shadow-sm hover:shadow-md transition-shadow">
-                                <div class="flex gap-6">
+                            <div class="p-5 md:p-6 rounded-xl bg-white border ${ans.isCorrect ? 'border-emerald-200' : 'border-red-200'} shadow-sm">
+                                <div class="flex gap-4">
                                     <div class="mt-1 flex-shrink-0">
                                         ${ans.isCorrect ? CheckCircleIcon({className: 'w-8 h-8 text-emerald-500'}) : XCircleIcon({className: 'w-8 h-8 text-red-500'})}
                                     </div>
                                     <div class="space-y-4 flex-grow">
-                                        <p class="text-lg font-bold text-slate-900 dark:text-white leading-tight">${idx + 1}. ${ans.question}</p>
+                                        <p class="text-base md:text-lg font-bold text-slate-900 leading-tight break-words">${idx + 1}. ${escapeHtml(ans.question)}</p>
                                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                                            <div class="p-4 rounded-2xl ${ans.isCorrect ? 'bg-emerald-50 dark:bg-emerald-900/10' : 'bg-red-50 dark:bg-red-900/10'}">
-                                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">${t('yourAnswer')}</p>
-                                                <p class="font-bold ${ans.isCorrect ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'}">${ans.userAnswer}</p>
+                                            <div class="p-4 rounded-xl min-w-0 ${ans.isCorrect ? 'bg-emerald-50' : 'bg-red-50'}">
+                                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">${t('yourAnswer')}</p>
+                                                <p class="font-bold break-words ${ans.isCorrect ? 'text-emerald-700' : 'text-red-700'}">${escapeHtml(ans.userAnswer)}</p>
                                             </div>
                                             ${!ans.isCorrect ? `
-                                                <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-900/10">
-                                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">${t('correctAnswer')}</p>
-                                                    <p class="font-bold text-emerald-700 dark:text-emerald-400">${ans.correctAnswer}</p>
+                                                <div class="p-4 rounded-xl bg-emerald-50">
+                                                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">${t('correctAnswer')}</p>
+                                                    <p class="font-bold text-emerald-700 break-words">${escapeHtml(ans.correctAnswer)}</p>
                                                 </div>
                                             ` : ''}
                                         </div>

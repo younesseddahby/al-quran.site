@@ -66,50 +66,50 @@ export const renderHadithEnc = (container, props = {}) => {
         if (state.loading) {
             body = `<div class="flex justify-center py-20"><div class="w-8 h-8 border-2 border-theme-500 border-t-transparent rounded-full animate-spin"></div></div>`;
         } else if (state.error) {
-            body = `<div class="text-center py-16 text-slate-500"><p class="font-medium mb-4">${escapeHtml(state.error)}</p><button id="hadeethenc-retry" class="px-4 py-2 bg-theme-600 text-white rounded-xl text-sm font-bold">Retry</button></div>`;
+            body = `<div class="text-center py-16 text-slate-500"><p class="font-medium mb-4">${escapeHtml(state.error)}</p><button type="button" id="hadeethenc-retry" class="px-4 py-2 bg-theme-600 text-white rounded-xl text-sm font-bold">Retry</button></div>`;
         } else if (state.view === 'categories') {
             body = `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8">${state.categories.map(c => `
-                <div data-cat="${c.id}" class="hadeethenc-cat py-3 border-b border-slate-200/70 cursor-pointer group flex items-center gap-3">
+                <button type="button" data-cat="${escapeHtml(c.id)}" class="hadeethenc-cat w-full text-left py-3 border-b border-slate-200/70 cursor-pointer group flex items-center gap-3">
                     <div class="flex-1 min-w-0">
                         <h3 class="font-bold text-sm md:text-base text-slate-800 group-hover:text-theme-600 truncate">${escapeHtml(c.title)}</h3>
                         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mt-0.5">${escapeHtml(c.hadeeths_count)} hadith</p>
                     </div>
                     <div class="w-6 h-6 shrink-0 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">${ChevronRightIcon({ className: `w-3 h-3 ${dir === 'rtl' ? 'rotate-180' : ''}` })}</div>
-                </div>`).join('')}</div>
+                </button>`).join('')}</div>
                 <p class="text-[11px] text-slate-500 mt-6">Source: HadeethEnc.com</p>`;
         } else if (state.view === 'list') {
             body = `
-                <button id="hadeethenc-back" class="mb-4 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[12px] font-bold text-slate-600 flex items-center gap-1">${BackIcon({ className: 'w-4 h-4' })} ${t('back')}</button>
+                <button type="button" id="hadeethenc-back" class="mb-4 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[12px] font-bold text-slate-600 flex items-center gap-1">${BackIcon({ className: 'w-4 h-4' })} ${t('back')}</button>
                 <h3 class="font-bold text-lg text-slate-900 mb-2">${escapeHtml(state.category?.title || '')}</h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8">${state.items.map(h => `
-                    <div data-id="${h.id}" class="hadeethenc-item py-3 border-b border-slate-200/70 cursor-pointer group">
-                        <p class="text-sm md:text-base text-slate-800 group-hover:text-theme-600 leading-relaxed">${escapeHtml(h.title)}</p>
-                    </div>`).join('')}</div>
+                    <button type="button" data-id="${escapeHtml(h.id)}" class="hadeethenc-item w-full text-left py-3 border-b border-slate-200/70 cursor-pointer group">
+                        <p class="text-sm md:text-base text-slate-800 group-hover:text-theme-600 leading-relaxed break-words">${escapeHtml(h.title)}</p>
+                    </button>`).join('')}</div>
                 <div class="flex items-center justify-between mt-6">
-                    <button id="hadeethenc-prev" ${state.page <= 1 ? 'disabled' : ''} class="px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 disabled:opacity-40">←</button>
+                    <button type="button" id="hadeethenc-prev" aria-label="Previous page" ${state.page <= 1 ? 'disabled' : ''} class="px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 disabled:opacity-40">←</button>
                     <span class="text-xs font-bold text-slate-500">${state.page} / ${state.lastPage}</span>
-                    <button id="hadeethenc-next" ${state.page >= state.lastPage ? 'disabled' : ''} class="px-4 py-2 bg-theme-600 text-white rounded-xl text-sm font-bold disabled:opacity-40">→</button>
+                    <button type="button" id="hadeethenc-next" aria-label="Next page" ${state.page >= state.lastPage ? 'disabled' : ''} class="px-4 py-2 bg-theme-600 text-white rounded-xl text-sm font-bold disabled:opacity-40">→</button>
                 </div>
                 <p class="text-[11px] text-slate-500 mt-6">Source: HadeethEnc.com</p>`;
         } else if (state.view === 'detail' && state.detail) {
             const h = state.detail;
             body = `
-                <button id="hadeethenc-back" class="mb-4 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[12px] font-bold text-slate-600 flex items-center gap-1">${BackIcon({ className: 'w-4 h-4' })} ${t('back')}</button>
-                <h3 class="font-bold text-lg md:text-xl text-slate-900 leading-relaxed mb-4">${escapeHtml(h.title)}</h3>
+                <button type="button" id="hadeethenc-back" class="mb-4 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[12px] font-bold text-slate-600 flex items-center gap-1">${BackIcon({ className: 'w-4 h-4' })} ${t('back')}</button>
+                <h3 class="font-bold text-lg md:text-xl text-slate-900 leading-relaxed mb-4 break-words">${escapeHtml(h.title)}</h3>
                 ${h.arabic ? `<p dir="rtl" class="font-amiri text-xl leading-[1.9] text-right text-slate-800 mb-4">${escapeHtml(h.arabic)}</p>` : ''}
-                <p class="text-base md:text-lg leading-relaxed text-slate-800 whitespace-pre-line mb-4">${escapeHtml(h.hadeeth)}</p>
+                <p class="text-base md:text-lg leading-relaxed text-slate-800 whitespace-pre-line mb-4 break-words">${escapeHtml(h.hadeeth)}</p>
                 <p class="text-sm font-bold text-theme-600 mb-6">${escapeHtml(attributionLine(h))}</p>
                 ${h.explanation ? `<p class="text-xs font-bold uppercase tracking-widest text-slate-500 mb-2">Explanation</p>
                 <p class="text-base leading-relaxed text-slate-700 whitespace-pre-line mb-6">${escapeHtml(h.explanation)}</p>` : ''}
                 ${(h.hints && h.hints.length) ? `<p class="text-xs font-bold uppercase tracking-widest text-slate-500 mb-2">Benefits</p>
                 <ul class="list-disc ps-5 space-y-2 mb-6">${h.hints.map(x => `<li class="text-base leading-relaxed text-slate-700 whitespace-pre-line">${escapeHtml(x)}</li>`).join('')}</ul>` : ''}
-                <button id="hadeethenc-share" class="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 flex items-center gap-2">${ShareIcon({ className: 'w-4 h-4' })} Share</button>
+                <button type="button" id="hadeethenc-share" class="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 flex items-center gap-2">${ShareIcon({ className: 'w-4 h-4' })} Share</button>
                 <p class="text-[11px] text-slate-500 mt-6">Source: HadeethEnc.com</p>`;
         }
         container.innerHTML = `
             <div dir="${dir}" class="w-full py-6 md:py-10">
                 <div class="flex items-center justify-between gap-3 mb-6">
-                    <h2 class="text-xl md:text-2xl font-bold font-display text-slate-900">${t('hadith')}</h2>
+                    <h2 class="text-2xl md:text-3xl font-bold font-display text-slate-900 tracking-tight">${t('hadith')}</h2>
                     ${langPicker()}
                 </div>
                 ${body}
@@ -138,7 +138,7 @@ export const renderHadithEnc = (container, props = {}) => {
         });
         container.querySelector('#hadeethenc-prev')?.addEventListener('click', () => loadList(state.page - 1));
         container.querySelector('#hadeethenc-next')?.addEventListener('click', () => loadList(state.page + 1));
-        container.querySelector('#hadeethenc-share')?.addEventListener('click', () => shareHadith(state.detail));
+        container.querySelector('#hadeethenc-share')?.addEventListener('click', () => { if (state.detail) shareHadith(state.detail); });
     };
 
     const loadCategories = async () => {
@@ -156,13 +156,14 @@ export const renderHadithEnc = (container, props = {}) => {
     };
 
     const loadList = async (page) => {
+        if (!state.category) { state.view = 'categories'; render(); return; }
         state.loading = true; state.error = null; render();
         try {
             const res = await fetchWithRetry(`https://hadeethenc.com/api/v1/hadeeths/list/?language=${state.lang}&category_id=${state.category.id}&page=${page}&per_page=20`);
             const data = await res.json();
             state.items = data.data || [];
-            state.page = parseInt(data.meta?.current_page || page);
-            state.lastPage = parseInt(data.meta?.last_page || 1);
+            state.page = parseInt(data.meta?.current_page, 10) || page;
+            state.lastPage = parseInt(data.meta?.last_page, 10) || 1;
             state.view = 'list';
         } catch (e) {
             console.error(e);

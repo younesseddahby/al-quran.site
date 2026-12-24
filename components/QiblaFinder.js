@@ -1,6 +1,8 @@
 import { t, getCurrentLanguage } from '../i18n.js';
 import { ArrowLeftIcon, ArrowRightIcon, QiblaIcon } from './Icons.js';
 
+const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 export const renderQiblaFinder = (container, props = {}) => {
     const isRtl = getCurrentLanguage() === 'ar';
     const BackIcon = isRtl ? ArrowRightIcon : ArrowLeftIcon;
@@ -35,8 +37,10 @@ export const renderQiblaFinder = (container, props = {}) => {
     };
 
     const handleOrientation = (event) => {
-        let heading = event.webkitCompassHeading || Math.abs(event.alpha - 360);
-        if (heading) {
+        const heading = Number.isFinite(event.webkitCompassHeading)
+            ? event.webkitCompassHeading
+            : (Number.isFinite(event.alpha) ? Math.abs(event.alpha - 360) : NaN);
+        if (Number.isFinite(heading)) {
             state.heading = heading;
             updateCompass();
         }
@@ -104,7 +108,9 @@ export const renderQiblaFinder = (container, props = {}) => {
             } else {
                 const parts = data[0].display_name.split(', ');
                 state.manualCity = parts[0] + (parts.length > 1 ? ', ' + parts[parts.length - 1] : '');
-                state.manualAngle = calculateQibla(parseFloat(data[0].lat), parseFloat(data[0].lon));
+                const lat = parseFloat(data[0].lat), lon = parseFloat(data[0].lon);
+                if (!Number.isFinite(lat) || !Number.isFinite(lon)) { state.cityError = 'City not found. Try another name.'; }
+                else state.manualAngle = calculateQibla(lat, lon);
             }
         } catch (err) {
             state.cityError = 'Could not look up that city. Check your connection and try again.';
@@ -138,49 +144,50 @@ export const renderQiblaFinder = (container, props = {}) => {
         container.innerHTML = `
             <div class="space-y-6 w-full">
                 <div class="flex items-center gap-4 mb-8">
-                    <button id="qibla-back-btn" class="p-2 -ml-2 rounded-lg hover:bg-slate-100 text-slate-700 transition-colors flex items-center gap-1">
+                    <button type="button" id="qibla-back-btn" class="p-2 -ml-2 rounded-lg hover:bg-slate-100 text-slate-700 transition-colors flex items-center gap-1">
                         ${BackIcon()}
                         <span class="hidden sm:inline text-xs font-bold uppercase tracking-wider">${t('back')}</span>
                     </button>
                     <div>
-                        <h2 class="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white font-display tracking-tight">${t('qiblaFinder') || 'Qibla Finder'}</h2>
-                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">${t('qiblaDesc') || 'Find the direction of the Kaaba'}</p>
+                        <h2 class="text-2xl md:text-3xl font-bold text-slate-900 font-display tracking-tight">${t('qiblaFinder') || 'Qibla Finder'}</h2>
+                        <p class="text-sm text-slate-500 mt-1">${t('qiblaDesc') || 'Find the direction of the Kaaba'}</p>
                     </div>
                 </div>
 
                 ${state.error ? `
-                    <div class="p-4 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-2xl border border-red-100 dark:border-red-900/30 text-center">
-                        ${state.error}
+                    <div class="p-4 bg-red-50 text-red-600 rounded-xl border border-red-100 text-center">
+                        <p class="break-words">${escapeHtml(state.error)}</p>
+                        <button type="button" id="qibla-retry-btn" class="mt-3 px-4 py-2 bg-theme-600 text-white rounded-xl text-sm font-bold">Retry</button>
                     </div>
                 ` : ''}
 
                 ${!state.permissionGranted && !state.error && state.manualAngle === null ? `
-                    <div class="glass-card p-8 rounded-2xl text-center border border-slate-200/50 shadow-sm">
-                        <div class="w-20 h-20 mx-auto bg-theme-50 dark:bg-theme-900/20 text-theme-600 dark:text-theme-400 rounded-full flex items-center justify-center mb-6">
+                    <div class="bg-white p-4 sm:p-8 rounded-xl text-center border border-slate-200/50 shadow-sm">
+                        <div class="w-20 h-20 mx-auto bg-theme-50 text-theme-600 rounded-full flex items-center justify-center mb-6">
                             ${QiblaIcon({className: 'w-10 h-10'})}
                         </div>
-                        <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-2">${t('compassPermission') || 'Compass & Location Access'}</h3>
-                        <p class="text-slate-500 dark:text-slate-400 mb-8 max-w-md mx-auto">${t('compassPermissionDesc') || 'We need access to your device\'s compass and location to accurately determine the Qibla direction.'}</p>
-                        <button id="grant-permission-btn" class="px-8 py-3 bg-theme-600 hover:bg-theme-700 text-white rounded-xl font-bold shadow-sm transition-colors">
+                        <h3 class="text-xl font-bold text-slate-900 mb-2">${t('compassPermission') || 'Compass & Location Access'}</h3>
+                        <p class="text-slate-500 mb-8 max-w-md mx-auto">${t('compassPermissionDesc') || 'We need access to your device\'s compass and location to accurately determine the Qibla direction.'}</p>
+                        <button type="button" id="grant-permission-btn" class="px-8 py-3 bg-theme-600 hover:bg-theme-700 text-white rounded-xl font-bold shadow-sm transition-colors">
                             ${t('grantPermission') || 'Grant Permission'}
                         </button>
                         <div class="mt-8 pt-6 border-t border-slate-200 text-start">
                             <p class="font-bold text-slate-900 mb-1">No compass? Find your Qibla by city</p>
                             <p class="text-sm text-slate-500 mb-3">On a desktop there is no compass sensor. Enter your city and we will show the exact Qibla angle for it.</p>
                             <div class="flex gap-2">
-                                <input id="qibla-city-input" type="text" value="${state.cityQuery}" placeholder="Enter your city…" class="flex-1 min-w-0 bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-theme-600">
-                                <button id="qibla-city-btn" class="shrink-0 px-4 py-2.5 bg-theme-600 text-white rounded-xl text-sm font-bold hover:bg-theme-700 transition-colors" ${state.cityLoading ? 'disabled' : ''}>
+                                <input id="qibla-city-input" type="text" aria-label="City" value="${escapeHtml(state.cityQuery)}" placeholder="Enter your city…" class="flex-1 min-w-0 bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-theme-600">
+                                <button type="button" id="qibla-city-btn" class="shrink-0 px-4 py-2.5 bg-theme-600 text-white rounded-xl text-sm font-bold hover:bg-theme-700 transition-colors" ${state.cityLoading ? 'disabled' : ''}>
                                     ${state.cityLoading ? 'Searching…' : 'Calculate'}
                                 </button>
                             </div>
-                            ${state.cityError ? `<p class="text-sm text-red-600 mt-2">${state.cityError}</p>` : ''}
+                            ${state.cityError ? `<p class="text-sm text-red-600 mt-2 break-words">${escapeHtml(state.cityError)}</p>` : ''}
                         </div>
                     </div>
                 ` : ''}
 
                 ${!state.permissionGranted && !state.error && state.manualAngle !== null ? `
-                    <div class="bg-white p-8 rounded-2xl text-center border border-slate-200 shadow-sm">
-                        <p class="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1">${state.manualCity}</p>
+                    <div class="bg-white p-4 sm:p-8 rounded-xl text-center border border-slate-200 shadow-sm">
+                        <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1 break-words">${escapeHtml(state.manualCity || '')}</p>
                         <div class="text-5xl font-bold text-theme-600 mb-2">${Math.round(state.manualAngle)}°</div>
                         <p class="text-slate-500 text-sm mb-8 max-w-xs mx-auto">Face North, then turn ${Math.round(state.manualAngle)}° clockwise. That is your Qibla direction.</p>
                         <div class="relative w-64 h-64 mx-auto mb-8">
@@ -198,28 +205,28 @@ export const renderQiblaFinder = (container, props = {}) => {
                             </div>
                             <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 bg-slate-800 rounded-full border-2 border-white z-10"></div>
                         </div>
-                        <button id="qibla-manual-back-btn" class="text-sm font-bold text-theme-600 hover:underline">Back to compass</button>
+                        <button type="button" id="qibla-manual-back-btn" class="text-sm font-bold text-theme-600 hover:underline">Back to compass</button>
                     </div>
                 ` : ''}
 
                 ${state.permissionGranted ? `
-                    <div class="glass-card p-8 rounded-2xl border border-slate-200/50 dark:border-slate-700/50 shadow-sm flex flex-col items-center justify-center min-h-[400px] relative overflow-hidden">
+                    <div class="bg-white p-4 sm:p-8 rounded-xl border border-slate-200 shadow-sm flex flex-col items-center justify-center min-h-[400px] relative overflow-hidden">
                         
                         <div class="absolute top-4 right-4 text-center">
                             <div class="text-xs text-slate-400 uppercase tracking-widest font-bold mb-1">${t('heading') || 'Heading'}</div>
-                            <div id="heading-text" class="text-2xl font-mono font-bold text-slate-900 dark:text-white">0°</div>
+                            <div id="heading-text" class="text-2xl font-mono font-bold text-slate-900">0°</div>
                         </div>
 
                         ${state.qiblaAngle !== null ? `
                             <div class="absolute top-4 left-4 text-center">
                                 <div class="text-xs text-slate-400 uppercase tracking-widest font-bold mb-1">${t('qibla') || 'Qibla'}</div>
-                                <div class="text-2xl font-mono font-bold text-theme-600 dark:text-theme-400">${Math.round(state.qiblaAngle)}°</div>
+                                <div class="text-2xl font-mono font-bold text-theme-600">${Math.round(state.qiblaAngle)}°</div>
                             </div>
                         ` : ''}
 
                         <div class="relative w-64 h-64 md:w-80 md:h-80 mt-8">
                             <!-- Compass Dial -->
-                            <div id="compass-dial" class="absolute inset-0 rounded-full border-4 border-slate-200 dark:border-slate-700 transition-transform duration-100 ease-out flex items-center justify-center shadow-inner">
+                            <div id="compass-dial" class="absolute inset-0 rounded-full border-4 border-slate-200 transition-transform duration-100 ease-out flex items-center justify-center shadow-inner">
                                 <div class="absolute top-2 text-red-500 font-bold text-lg">N</div>
                                 <div class="absolute bottom-2 text-slate-400 font-bold text-lg">S</div>
                                 <div class="absolute right-2 text-slate-400 font-bold text-lg">E</div>
@@ -227,7 +234,7 @@ export const renderQiblaFinder = (container, props = {}) => {
                                 
                                 <!-- Tick marks -->
                                 ${Array.from({length: 12}).map((_, i) => `
-                                    <div class="absolute w-1 h-3 bg-slate-300 dark:bg-slate-600" style="transform: rotate(${i * 30}deg) translateY(-120px) md:translateY(-150px)"></div>
+                                    <div class="absolute w-1 h-3 bg-slate-300" style="transform: rotate(${i * 30}deg) translateY(-120px)"></div>
                                 `).join('')}
 
                                 <!-- Qibla Pointer (rotates with dial, but offset by qiblaAngle) -->
@@ -242,15 +249,15 @@ export const renderQiblaFinder = (container, props = {}) => {
                             </div>
                             
                             <!-- Center Pin -->
-                            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 bg-slate-800 dark:bg-slate-200 rounded-full shadow-md z-10 border-2 border-white dark:border-slate-900"></div>
+                            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 bg-slate-800 rounded-full shadow-sm z-10 border-2 border-white"></div>
                         </div>
 
                         ${!state.location ? `
-                            <div class="mt-12 text-slate-500 dark:text-slate-400 animate-pulse text-sm">
+                            <div class="mt-12 text-slate-500 animate-pulse text-sm">
                                 ${t('gettingLocation') || 'Getting location...'}
                             </div>
                         ` : `
-                            <div class="mt-12 text-slate-500 dark:text-slate-400 text-sm text-center max-w-xs">
+                            <div class="mt-12 text-slate-500 text-sm text-center max-w-xs">
                                 ${t('qiblaInstruction') || 'Rotate your device until the compass aligns with the Qibla pointer.'}
                             </div>
                         `}
@@ -266,6 +273,7 @@ export const renderQiblaFinder = (container, props = {}) => {
         });
 
         container.querySelector('#grant-permission-btn')?.addEventListener('click', requestPermission);
+        container.querySelector('#qibla-retry-btn')?.addEventListener('click', () => { state.error = null; state.permissionGranted = false; render(); });
         const cityBtn = container.querySelector('#qibla-city-btn');
         const cityInput = container.querySelector('#qibla-city-input');
         cityBtn?.addEventListener('click', () => searchCityQibla(cityInput?.value || ''));
