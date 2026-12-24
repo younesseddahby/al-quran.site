@@ -1,6 +1,6 @@
 import { createSpinner } from './Spinner.js';
 import { renderErrorState } from './UI.js';
-import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, BookmarkIcon, BookmarkSolidIcon } from './Icons.js';
+import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, BookmarkIcon, BookmarkSolidIcon, SettingsIcon } from './Icons.js';
 import { t, getCurrentLanguage } from '../i18n.js';
 import { fetchWithRetry } from '../utils/fetchUtils.js';
 
@@ -280,7 +280,7 @@ export const renderMushafReader = (container, cache, props, opts) => {
         if (!sel) return '';
         const bookmarked = isBookmarked(sel.surah.number, sel.numberInSurah);
         return `
-        <div id="mushaf-selected-bar" class="fixed bottom-16 inset-x-0 z-[59] px-3 pb-2 pointer-events-none">
+        <div id="mushaf-selected-bar" class="reader-selected-bar fixed bottom-20 inset-x-0 z-[59] px-3 pb-2 pointer-events-none">
             <div class="max-w-3xl mx-auto bg-white border border-[#e4e7ec] rounded-xl px-3 py-2 flex items-center justify-between gap-2 pointer-events-auto">
                 <span class="text-[12px] font-bold text-slate-700 truncate">${escapeHtml(sel.surah.englishName)} ${sel.surah.number}:${sel.numberInSurah}</span>
                 <span class="flex items-center gap-2 shrink-0">
@@ -288,7 +288,7 @@ export const renderMushafReader = (container, cache, props, opts) => {
                     <button id="mushaf-selected-bookmark" aria-label="${escapeHtml(tx('bookmarks', 'Bookmark'))}" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:text-theme-600 hover:border-theme-500/40">
                         ${bookmarked ? BookmarkSolidIcon({ className: 'w-5 h-5 text-theme-600' }) : BookmarkIcon({ className: 'w-5 h-5' })}
                     </button>` : ''}
-                    <button id="mushaf-selected-translation" class="btn-primary min-h-[44px] px-4 rounded-full text-[12px] font-bold">${escapeHtml(tx('translationMode', 'Translation'))}</button>
+                    <button id="mushaf-selected-close" aria-label="Clear selection" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg border border-slate-200 text-slate-600">${CloseIcon({ className: 'w-5 h-5' })}</button>
                 </span>
             </div>
         </div>`;
@@ -306,28 +306,27 @@ export const renderMushafReader = (container, cache, props, opts) => {
         const atLast = page !== null && page >= MUSHAF_TOTAL_PAGES;
 
         container.innerHTML = `
-        <div id="mushaf-topbar" class="fixed top-0 inset-x-0 h-16 bg-white z-[60] border-b border-[#e4e7ec] flex items-center px-2 md:px-4 justify-between gap-2">
-            <button id="mushaf-back" class="min-h-[44px] px-2 rounded-xl hover:bg-slate-100 text-slate-600 flex items-center gap-2 border border-slate-200 shrink-0">
+        <div id="mushaf-topbar" class="sticky top-0 z-[60] bg-white border-b border-[#e4e7ec] flex items-center px-2 md:px-4 min-h-14 md:min-h-16 justify-between gap-1">
+            <button type="button" id="mushaf-back" aria-label="${escapeHtml(tx('back', 'Back'))}" class="min-w-[44px] min-h-[44px] rounded-xl hover:bg-slate-100 text-slate-600 flex items-center justify-center border border-slate-200 shrink-0">
                 ${BackIcon({ className: 'w-5 h-5' })}
-                <span class="hidden sm:inline text-[11px] font-bold uppercase tracking-wider pr-1">${escapeHtml(tx('back', 'Back'))}</span>
             </button>
-            <div class="text-center flex flex-col items-center min-w-0">
-                <div class="flex items-center gap-2">
+            <button type="button" data-sidebar-open class="lg:hidden min-h-[44px] px-3 rounded-xl border border-slate-200 text-[12px] font-bold text-slate-700 shrink-0">${escapeHtml(tx('surah', 'Surah'))}</button>
+            <div class="min-w-0 flex-1 px-1">
+                <div class="flex items-center gap-2 min-w-0">
                     <h2 class="font-amiri text-xl md:text-2xl font-bold leading-none text-slate-900 truncate">${escapeHtml(ref.surahMeta?.name || tx('mushaf', 'Mushaf'))}</h2>
-                    <button id="mushaf-page-chip" class="btn-primary min-h-[44px] px-3 rounded-full font-bold text-[11px] uppercase tracking-wider shrink-0">${escapeHtml(tx('page', 'Page'))} ${page ?? '…'} / ${MUSHAF_TOTAL_PAGES}</button>
+                    <button type="button" id="mushaf-page-chip" aria-label="Jump to page, surah or juz" class="btn-primary min-h-[44px] px-3 rounded-full font-bold text-[11px] uppercase tracking-wider shrink-0">${escapeHtml(tx('page', 'Page'))} ${page ?? '…'} / ${MUSHAF_TOTAL_PAGES}</button>
                 </div>
-                <span class="text-[11px] text-slate-500 uppercase tracking-wider font-bold truncate">${escapeHtml(ref.surahMeta?.englishName || '')}${ref.surahMeta ? ` · ${escapeHtml(tx('surah', 'Surah'))} ${ref.surah}` : ''}</span>
+                <p class="text-[11px] text-slate-500 uppercase tracking-wider font-bold truncate">${escapeHtml(ref.surahMeta?.englishName || '')}${ref.surahMeta ? ` · ${escapeHtml(tx('surah', 'Surah'))} ${ref.surah}` : ''}</p>
             </div>
-            <div class="flex items-center gap-1 shrink-0">
-                ${typeof props.toggleBookmark === 'function' ? `
-                <button id="mushaf-bookmark" aria-label="${escapeHtml(tx('bookmarks', 'Bookmark'))}" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-slate-100 text-slate-600 border border-slate-200">
-                    ${bookmarked ? BookmarkSolidIcon({ className: 'w-5 h-5 text-theme-600' }) : BookmarkIcon({ className: 'w-5 h-5' })}
-                </button>` : ''}
-                <button id="mushaf-translation" class="min-h-[44px] px-3 rounded-xl hover:bg-slate-100 text-slate-700 text-[12px] font-bold border border-slate-200">${escapeHtml(tx('translationMode', 'Translation'))}</button>
+            <div class="hidden sm:flex p-1 bg-white border border-[#e4e7ec] rounded-full shrink-0" role="tablist" aria-label="Reading mode">
+                <button type="button" class="min-h-[44px] px-3 text-[12px] font-bold rounded-full btn-primary" aria-current="true">${escapeHtml(tx('mushafMode', 'Mushaf'))}</button>
+                <button type="button" id="mushaf-translation" class="min-h-[44px] px-3 text-[12px] font-bold rounded-full text-slate-600">${escapeHtml(tx('translationMode', 'Translation'))}</button>
             </div>
+            <button type="button" id="mushaf-translation-mobile" class="sm:hidden min-h-[44px] px-3 rounded-xl border border-slate-200 text-[12px] font-bold text-slate-700 shrink-0">${escapeHtml(tx('translationMode', 'Translation'))}</button>
+            <button type="button" id="mushaf-settings" aria-label="Reader settings" class="min-w-[44px] min-h-[44px] rounded-xl hover:bg-slate-100 text-slate-600 flex items-center justify-center border border-slate-200 shrink-0">${SettingsIcon({ className: 'w-5 h-5' })}</button>
         </div>
 
-        <div class="pt-20 pb-36 w-full ${fontSizeClass}">
+        <div class="pt-4 pb-8 w-full ${fontSizeClass}" data-mushaf-body>
             <div class="max-w-3xl mx-auto px-3 md:px-6">
                 <div id="mushaf-page-card" class="mushaf-frame bg-white px-4 sm:px-8 py-6">
                     ${bodyHtml}
@@ -337,14 +336,14 @@ export const renderMushafReader = (container, cache, props, opts) => {
 
         ${selectedBarHtml()}
 
-        <div id="mushaf-bottombar" class="fixed bottom-0 inset-x-0 h-16 bg-white z-[60] border-t border-[#e4e7ec]">
-            <div class="max-w-3xl mx-auto h-full px-3 md:px-6 flex items-center justify-between gap-2">
-                <button id="mushaf-next" ${atLast ? 'disabled' : ''} class="min-h-[44px] px-3 rounded-xl flex items-center gap-2 text-[12px] font-bold ${atLast ? 'text-slate-300 cursor-not-allowed' : 'text-slate-700 hover:text-theme-600 hover:bg-slate-100 border border-slate-200'}">
+        <div id="mushaf-bottombar" class="sticky bottom-0 z-[60] bg-white border-t border-[#e4e7ec]">
+            <div class="max-w-3xl mx-auto min-h-16 px-3 md:px-6 flex items-center justify-between gap-2">
+                <button type="button" id="mushaf-next" ${atLast ? 'disabled' : ''} class="min-h-[44px] px-3 rounded-xl flex items-center gap-2 text-[12px] font-bold ${atLast ? 'text-slate-300 cursor-not-allowed' : 'text-slate-700 hover:bg-slate-100 border border-slate-200'}">
                     ${ArrowLeftIcon({ className: 'w-5 h-5' })}
                     <span>${escapeHtml(tx('nextPage', 'Next page'))}</span>
                 </button>
-                <button id="mushaf-jump" class="min-h-[44px] px-3 rounded-xl text-[12px] font-bold text-slate-600 hover:text-theme-600 hover:bg-slate-100">${escapeHtml(tx('jumpToPage', 'Go to page'))}</button>
-                <button id="mushaf-prev" ${atFirst ? 'disabled' : ''} class="min-h-[44px] px-3 rounded-xl flex items-center gap-2 text-[12px] font-bold ${atFirst ? 'text-slate-300 cursor-not-allowed' : 'text-slate-700 hover:text-theme-600 hover:bg-slate-100 border border-slate-200'}">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${escapeHtml(tx('page', 'Page'))} ${page ?? '…'} / ${MUSHAF_TOTAL_PAGES}</span>
+                <button type="button" id="mushaf-prev" ${atFirst ? 'disabled' : ''} class="min-h-[44px] px-3 rounded-xl flex items-center gap-2 text-[12px] font-bold ${atFirst ? 'text-slate-300 cursor-not-allowed' : 'text-slate-700 hover:bg-slate-100 border border-slate-200'}">
                     <span>${escapeHtml(tx('prevPage', 'Previous page'))}</span>
                     ${ArrowRightIcon({ className: 'w-5 h-5' })}
                 </button>
@@ -438,16 +437,21 @@ export const renderMushafReader = (container, cache, props, opts) => {
             if (typeof opts.onExit === 'function') opts.onExit();
         };
         container.querySelector('#mushaf-translation').onclick = openTranslation;
+        container.querySelector('#mushaf-translation-mobile').onclick = openTranslation;
+        container.querySelector('[data-sidebar-open]').onclick = () => { if (typeof opts.onOpenSidebar === 'function') opts.onOpenSidebar(); };
+        container.querySelector('#mushaf-settings').onclick = () => { if (typeof opts.onOpenSettings === 'function') opts.onOpenSettings(); };
         container.querySelector('#mushaf-page-chip').onclick = openJumpModal;
-        container.querySelector('#mushaf-jump').onclick = openJumpModal;
         container.querySelector('#mushaf-next').onclick = nextPage;
         container.querySelector('#mushaf-prev').onclick = prevPage;
-        const bookmarkBtn = container.querySelector('#mushaf-bookmark');
-        if (bookmarkBtn) bookmarkBtn.onclick = toggleSelectedBookmark;
         const selectedBookmarkBtn = container.querySelector('#mushaf-selected-bookmark');
         if (selectedBookmarkBtn) selectedBookmarkBtn.onclick = toggleSelectedBookmark;
-        const selectedTranslationBtn = container.querySelector('#mushaf-selected-translation');
-        if (selectedTranslationBtn) selectedTranslationBtn.onclick = openTranslation;
+        const selectedCloseBtn = container.querySelector('#mushaf-selected-close');
+        if (selectedCloseBtn) selectedCloseBtn.onclick = () => {
+            selected = null;
+            const scrollY = window.scrollY;
+            render(pageBodyHtml());
+            window.scrollTo(0, scrollY);
+        };
 
         const card = container.querySelector('#mushaf-page-card');
         card.addEventListener('click', (e) => {

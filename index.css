@@ -186,3 +186,35 @@ input, select, textarea { border-color: var(--b-line); }
 input:focus, select:focus, textarea:focus { outline-color: var(--b-royal); }
 .islamic-hero, .arch-card { text-align: center; }
 .islamic-hero .font-amiri { color: var(--b-royal); }
+
+/* Reader two-pane: reading column + surah sidebar (drawer on mobile). */
+.reader-shell { display: block; }
+.reader-pane { min-width: 0; }
+.reader-sidebar {
+  position: fixed; top: 0; bottom: 0; inset-inline-end: 0; z-index: 70;
+  width: min(86vw, 340px); background: var(--b-white);
+  border-inline-start: 1px solid var(--b-line);
+  transform: translateX(105%); transition: transform .2s ease;
+  display: flex; flex-direction: column;
+}
+[dir="rtl"] .reader-sidebar { transform: translateX(-105%); }
+.reader-sidebar.open { transform: translateX(0); }
+.reader-sidebar-backdrop {
+  position: fixed; inset: 0; z-index: 69; background: rgba(16,24,40,.45);
+  opacity: 0; pointer-events: none; transition: opacity .2s ease;
+}
+.reader-sidebar-backdrop.open { opacity: 1; pointer-events: auto; }
+.reader-sidebar-list { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+.reader-sidebar-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 14px; text-align: start; border-bottom: 1px solid var(--b-line); }
+.reader-sidebar-item:hover { background: var(--b-royal-soft); }
+.reader-sidebar-item.current { background: var(--b-royal-soft); box-shadow: inset 3px 0 0 var(--b-royal); }
+[dir="rtl"] .reader-sidebar-item.current { box-shadow: inset -3px 0 0 var(--b-royal); }
+@media (min-width: 1024px) {
+  .reader-shell { display: grid; grid-template-columns: minmax(0,1fr) 320px; align-items: start; }
+  .reader-sidebar {
+    position: sticky; top: 0; height: 100vh; width: auto; z-index: 30;
+    transform: none; transition: none;
+  }
+  .reader-sidebar-backdrop { display: none; }
+  .reader-selected-bar { inset-inline-end: 320px; }
+}
