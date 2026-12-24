@@ -10,7 +10,7 @@ export const renderQuranHub = (container, cache, props) => {
     let isInitialized = false;
 
     const render = () => {
-        const isReaderView = cache.readerView === 'reader' || cache.readerView === 'mushaf';
+        const isReaderView = cache.readerView === 'reader';
         
         // Only clear the container if we haven't rendered the toggle skeleton yet
         if (!isInitialized) {
@@ -52,7 +52,7 @@ export const renderQuranHub = (container, cache, props) => {
 
         // Update Toggle visibility
         const toggleWrap = container.querySelector('#quran-mode-toggle-wrap');
-        const isReaderView = cache.readerView === 'reader' || cache.readerView === 'mushaf';
+        const isReaderView = cache.readerView === 'reader';
         if (toggleWrap) {
             if (isReaderView) toggleWrap.classList.add('hidden');
             else toggleWrap.classList.remove('hidden');

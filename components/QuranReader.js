@@ -4,7 +4,6 @@ import { CloseIcon, SkipBackwardIcon, SkipForwardIcon, SettingsIcon, ArrowLeftIc
 import { t, getCurrentLanguage } from '../i18n.js';
 import { fetchWithRetry } from '../utils/fetchUtils.js';
 import { fetchQuranEncListCached } from '../utils/quranEncCache.js';
-import { renderMushafReader } from './MushafReader.js';
 
 const TAFSIR_CACHE = new Map();
 // Per-ayah recitation (EveryAyah, same reciter set as QuranData RECITERS).
@@ -53,7 +52,8 @@ export const renderQuranReader = (container, cache, props) => {
     const { setReaderMode, isReaderMode, readerConfig } = props;
 
     let state = {
-        view: cache.readerView || 'list',
+        // Single scrolling reader only; removed views land back here.
+        view: cache.readerView === 'reader' ? 'reader' : 'list',
         searchQuery: '',
         surahs: cache.surahs || [],
         selectedSurah: cache.selectedSurah || null,
@@ -75,10 +75,6 @@ export const renderQuranReader = (container, cache, props) => {
         error: null,
         translationKey: localStorage.getItem('quranenc_translation') || 'english_rwwad',
         translations: [],
-        // Two clear reading modes: 'mushaf' (Arabic only, full printed
-        // page, 604 pages) and 'translation' (ayah by ayah). Persisted.
-        mode: cache.readerMode || localStorage.getItem('quran_reader_mode') || 'translation',
-        mushafPage: cache.mushafPage || parseInt(localStorage.getItem('mushaf_page') || '1', 10) || 1,
         sidebarTab: 'surah',
         sidebarQuery: '',
         sidebarOpen: false,
@@ -104,14 +100,6 @@ export const renderQuranReader = (container, cache, props) => {
         cache.readerPageData = state.pageData;
         cache.activeAyahForNav = state.activeAyah;
         cache.isSettingsModalOpen = state.isSettingsModal;
-        cache.readerMode = state.mode;
-        cache.mushafPage = state.mushafPage;
-    };
-    let mushafCleanup = null;
-    const setMode = (mode) => {
-        state.mode = mode;
-        try { localStorage.setItem('quran_reader_mode', mode); } catch (e) {}
-        persistCache();
     };
     const sidebarHtml = (currentSurah) => `
         <div class="reader-sidebar-backdrop ${state.sidebarOpen ? 'open' : ''}" data-sidebar-close></div>
@@ -194,80 +182,7 @@ export const renderQuranReader = (container, cache, props) => {
         const current = root.querySelector('.reader-sidebar-item.current');
         if (list && current) list.scrollTop = Math.max(0, current.offsetTop - list.clientHeight / 2);
     };
-    const openSurah = (num, ayah = 1) => {
-        if (state.mode === 'mushaf') openMushaf(num, ayah);
-        else fetchPage(num, ayah);
-    };
-    const openMushaf = async (surahNum, ayahNum = 1, pageNum = null) => {
-        setMode('mushaf');
-        let page = pageNum;
-        if (!page && state.pageData?.number === surahNum) {
-            page = state.pageData.ayahs.find(a => a.numberInSurah === ayahNum)?.page
-                || state.pageData.ayahs[0]?.page;
-        }
-        if (!page) {
-            try {
-                const res = await fetchWithRetry(`https://api.alquran.cloud/v1/ayah/${surahNum}:${ayahNum}`);
-                page = (await res.json())?.data?.page;
-            } catch (e) { /* fall through to last page */ }
-        }
-        page = Math.min(604, Math.max(1, page || state.mushafPage || 1));
-        const surah = state.surahs.find(x => x.number === surahNum) || { number: surahNum };
-        cache.selectedSurah = surah;
-        cache.readerView = 'mushaf';
-        if (setReaderMode) setReaderMode({ back: () => setState({ view: 'list' }), surah });
-        contentArea.dataset.mushafMounted = '';
-        setState({ view: 'mushaf', selectedSurah: surah, activeAyah: ayahNum, mushafPage: page, error: null });
-    };
-    const renderMushafView = () => {
-        const mountKey = `${state.mushafPage}:${state.selectedSurah?.number || ''}:${state.activeAyah}`;
-        if (contentArea.dataset.mushafMounted === mountKey && contentArea.querySelector('#mushaf-topbar')) return;
-        if (mushafCleanup) { mushafCleanup(); mushafCleanup = null; }
-        contentArea.dataset.mushafMounted = mountKey;
-        contentArea.dataset.surahId = '';
-        contentArea.innerHTML = `<div class="reader-shell"><div class="reader-pane" id="mushaf-mount"></div>${sidebarHtml(state.selectedSurah?.number)}</div>`;
-        bindSidebar(contentArea);
-        mushafCleanup = renderMushafReader(contentArea.querySelector('#mushaf-mount'), cache, { ...props, fontSize: state.fontSize }, {
-            initialPage: state.mushafPage,
-            initialSurah: state.selectedSurah?.number,
-            initialAyah: state.activeAyah,
-            onExit: () => {
-                if (mushafCleanup) { mushafCleanup(); mushafCleanup = null; }
-                contentArea.dataset.mushafMounted = '';
-                cache.readerView = 'list';
-                if (setReaderMode) setReaderMode(false);
-                setState({ view: 'list' });
-            },
-            onOpenTranslation: (surahNum, ayahNum) => {
-                if (mushafCleanup) { mushafCleanup(); mushafCleanup = null; }
-                contentArea.dataset.mushafMounted = '';
-                setMode('translation');
-                fetchPage(surahNum, ayahNum || 1);
-            },
-            onOpenSettings: () => setModalState({ isSettingsModal: true }),
-            onOpenSidebar: () => {
-                state.sidebarOpen = true;
-                contentArea.querySelector('.reader-sidebar')?.classList.add('open');
-                contentArea.querySelector('.reader-sidebar-backdrop')?.classList.add('open');
-                scrollSidebarToCurrent(contentArea);
-            },
-            onPageChange: (page, surahNum, ayahNum) => {
-                state.mushafPage = page;
-                state.activeAyah = ayahNum || state.activeAyah;
-                if (surahNum) {
-                    state.selectedSurah = state.surahs.find(x => x.number === surahNum) || { number: surahNum };
-                    cache.selectedSurah = state.selectedSurah;
-                    contentArea.querySelectorAll('[data-sidebar-surah]').forEach(item => {
-                        const current = parseInt(item.dataset.sidebarSurah, 10) === surahNum;
-                        item.classList.toggle('current', current);
-                        if (current) item.setAttribute('aria-current', 'true'); else item.removeAttribute('aria-current');
-                    });
-                }
-                cache.readerView = 'mushaf';
-                persistCache();
-            },
-        });
-    };
+    const openSurah = (num, ayah = 1) => fetchPage(num, ayah);
 
     const setState = (newState) => {
         Object.assign(state, newState);
@@ -304,8 +219,6 @@ export const renderQuranReader = (container, cache, props) => {
 
         if (state.view === 'list') {
             renderListView();
-        } else if (state.view === 'mushaf') {
-            renderMushafView();
         } else {
             renderReaderView();
         }
@@ -657,7 +570,7 @@ export const renderQuranReader = (container, cache, props) => {
             
             let html = '';
             if (displayMode === 'arabic' || (isArabicOnly && displayMode !== 'both' && displayMode !== 'translation')) {
-                // Mushaf style (inline)
+                // Arabic-only display: flowing inline ayahs
                 html = batch.map((a, i) => `
                     <span class="ayah-item ayah-span cursor-pointer hover:text-theme-600 transition-colors inline ${state.activeAyah == a.numberInSurah ? 'active-ayah-span' : ''}" 
                           style="animation-delay: ${i * 30}ms"
@@ -824,14 +737,6 @@ export const renderQuranReader = (container, cache, props) => {
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-3 mb-6">
-                    <div class="flex p-1 bg-white border border-[#e4e7ec] rounded-full w-fit" role="tablist" aria-label="Reading mode">
-                        <button data-reader-mode="mushaf" class="reader-mode-btn px-5 min-h-[44px] text-sm font-bold rounded-lg transition-colors ${state.mode === 'mushaf' ? 'btn-primary' : 'text-slate-600'}">${t('mushafMode')}</button>
-                        <button data-reader-mode="translation" class="reader-mode-btn px-5 min-h-[44px] text-sm font-bold rounded-lg transition-colors ${state.mode === 'translation' ? 'btn-primary' : 'text-slate-600'}">${t('translationMode')}</button>
-                    </div>
-                    <p class="text-sm text-slate-500">${state.mode === 'mushaf' ? 'Arabic only · full mushaf page · 604 pages' : 'Ayah by ayah · translation · tafsir · audio'}</p>
-                </div>
-
                 <div class="flex p-1 bg-white border border-[#e4e7ec] rounded-full mb-8 w-fit max-w-full overflow-x-auto">
                     <button data-tab="surah" class="list-tab-btn px-6 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-colors ${state.listTab === 'surah' ? 'bg-theme-50 text-theme-700' : 'text-slate-500'}">${t('surah')}</button>
                     <button data-tab="juz" class="list-tab-btn px-6 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-colors ${state.listTab === 'juz' ? 'bg-theme-50 text-theme-700' : 'text-slate-500'}">${t('juz')}</button>
@@ -890,9 +795,6 @@ export const renderQuranReader = (container, cache, props) => {
                 </div>
             </div>`;
         
-        contentArea.querySelectorAll('.reader-mode-btn').forEach(btn => {
-            btn.onclick = () => { setMode(btn.dataset.readerMode); renderListView(); };
-        });
         contentArea.querySelectorAll('.list-tab-btn').forEach(btn => {
             btn.onclick = () => {
                 state.listTab = btn.dataset.tab;
@@ -996,11 +898,6 @@ export const renderQuranReader = (container, cache, props) => {
                         </div>
                         <p class="text-[11px] text-slate-500 uppercase tracking-wider font-bold truncate">${s.englishName} · ${s.revelationType} · ${s.numberOfAyahs} ${t('ayahs')}</p>
                     </div>
-                    <div class="hidden sm:flex p-1 bg-white border border-[#e4e7ec] rounded-full shrink-0" role="tablist" aria-label="Reading mode">
-                        <button type="button" id="mode-mushaf-btn" class="min-h-[44px] px-3 text-[12px] font-bold rounded-full text-slate-600">${t('mushafMode')}</button>
-                        <button type="button" class="min-h-[44px] px-3 text-[12px] font-bold rounded-full btn-primary" aria-current="true">${t('translationMode')}</button>
-                    </div>
-                    <button type="button" id="mode-mushaf-btn-mobile" class="sm:hidden min-h-[44px] px-3 rounded-xl border border-slate-200 text-[12px] font-bold text-slate-700 shrink-0">${t('mushafMode')}</button>
                     <button type="button" id="settings-trigger" aria-label="Reader settings" class="min-w-[44px] min-h-[44px] rounded-xl hover:bg-slate-100 text-slate-600 flex items-center justify-center border border-slate-200 shrink-0">
                         ${SettingsIcon({className: "w-5 h-5"})}
                     </button>
@@ -1088,8 +985,6 @@ export const renderQuranReader = (container, cache, props) => {
         };
         contentArea.querySelector('#jump-trigger').onclick = () => setModalState({ isJumpModal: true });
         contentArea.querySelector('#settings-trigger').onclick = () => setModalState({ isSettingsModal: true });
-        contentArea.querySelector('#mode-mushaf-btn').onclick = () => openMushaf(s.number, state.activeAyah);
-        contentArea.querySelector('#mode-mushaf-btn-mobile').onclick = () => openMushaf(s.number, state.activeAyah);
         bindSidebar(contentArea);
         if (!state.translations.length) fetchQuranEncList().then(list => { state.translations = list; });
         contentArea.querySelector('#reader-footer-prev').onclick = () => fetchPage(s.number - 1);
@@ -1494,7 +1389,7 @@ export const renderQuranReader = (container, cache, props) => {
                 </div>
 
                 <div class="space-y-8">
-                    ${state.mode === 'translation' ? `
+
                     <div class="space-y-3">
                         <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Display</label>
                         <div class="flex p-1 bg-white border border-[#e4e7ec] rounded-full" role="tablist" aria-label="Display mode">
@@ -1526,7 +1421,7 @@ export const renderQuranReader = (container, cache, props) => {
                                 </select>
                             </label>
                         </div>
-                    </div>` : ''}
+                    </div>
                     <div class="space-y-3">
                         <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">${t('fontSize')}</label>
                         <div class="flex flex-wrap gap-2">
@@ -1577,7 +1472,7 @@ export const renderQuranReader = (container, cache, props) => {
                 b.classList.toggle('border-slate-300', !on);
                 b.classList.toggle('text-slate-700', !on);
             });
-            const pane = contentArea.querySelector('#reader-scroll-container, [data-mushaf-body]');
+            const pane = contentArea.querySelector('#reader-scroll-container');
             if (pane) {
                 [...pane.classList].filter(c => c.startsWith('font-size-')).forEach(c => pane.classList.remove(c));
                 pane.classList.add(`font-size-${state.fontSize}`);
@@ -1627,9 +1522,7 @@ export const renderQuranReader = (container, cache, props) => {
 
     // Initialize
     fetchSurahList().then(() => {
-        if (isReaderMode && readerConfig?.surah && state.view === 'mushaf') {
-            openMushaf(readerConfig.surah.number, readerConfig.ayah || state.activeAyah || 1, state.mushafPage);
-        } else if (isReaderMode && readerConfig?.surah && !state.pageData) {
+        if (isReaderMode && readerConfig?.surah && !state.pageData) {
             fetchPage(readerConfig.surah.number, readerConfig.ayah || 1);
         } else {
             render();
@@ -1639,7 +1532,6 @@ export const renderQuranReader = (container, cache, props) => {
 
     return () => {
         if (contentArea._scrollHandler) window.removeEventListener('scroll', contentArea._scrollHandler);
-        if (mushafCleanup) mushafCleanup();
         stopAyahAudio();
         document.getElementById('tafsir-panel')?.remove();
         document.getElementById('jump-modal')?.remove(); 

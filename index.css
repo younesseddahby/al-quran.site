@@ -160,20 +160,6 @@ h1, h2, h3, .font-display { font-family: Inter, ui-sans-system, system-ui, -appl
   .arch-card { border-radius: 180px 180px 18px 18px; }
   .islamic-hero { background-size: 56px 56px; }
 }
-/* Mushaf: white/blue double-rule frame, readable page. */
-.mushaf-frame {
-  border: 1.5px solid var(--b-royal);
-  outline: 1px solid var(--b-line);
-  outline-offset: 5px;
-  border-radius: 6px;
-  box-shadow: none;
-}
-.surah-band {
-  border: 1px solid var(--b-line);
-  border-top: 2px solid var(--b-royal);
-  background: var(--b-white);
-  border-radius: 4px;
-}
 /* Calm UI: no entrance/float animation anywhere. */
 .fade-in, .animate-fade, .animate-scale, .animate-float,
 .animate-bounce-subtle, .animate-spin-slow { animation: none !important; }
@@ -187,34 +173,47 @@ input:focus, select:focus, textarea:focus { outline-color: var(--b-royal); }
 .islamic-hero, .arch-card { text-align: center; }
 .islamic-hero .font-amiri { color: var(--b-royal); }
 
-/* Reader two-pane: reading column + surah sidebar (drawer on mobile). */
-.reader-shell { display: block; }
-.reader-pane { min-width: 0; }
+/* Reader layout: scrolling reading column + surah sidebar INSIDE the page.
+   Shell is exactly the available width; the grid can never exceed it
+   (minmax(0,1fr) reading column + fixed 300px sidebar, border-box). */
+.quran-reader-inner, #hub-content-area { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+.reader-shell {
+  display: block; width: 100%; max-width: 100%; box-sizing: border-box;
+  overflow-x: clip;
+}
+.reader-pane { min-width: 0; max-width: 100%; box-sizing: border-box; }
+/* Below desktop: drawer, fully inside the screen when open. */
 .reader-sidebar {
-  position: fixed; top: 0; bottom: 0; inset-inline-end: 0; z-index: 70;
-  width: min(86vw, 340px); background: var(--b-white);
-  border-inline-start: 1px solid var(--b-line);
+  position: fixed; top: 0; bottom: 0; inset-inline-end: 0; z-index: 80;
+  width: min(86vw, 320px); max-width: 86vw; box-sizing: border-box;
+  background: var(--b-white); border-inline-start: 1px solid var(--b-line);
   transform: translateX(105%); transition: transform .2s ease;
-  display: flex; flex-direction: column;
+  display: flex; flex-direction: column; overflow: hidden;
 }
 [dir="rtl"] .reader-sidebar { transform: translateX(-105%); }
 .reader-sidebar.open { transform: translateX(0); }
 .reader-sidebar-backdrop {
-  position: fixed; inset: 0; z-index: 69; background: rgba(16,24,40,.45);
+  position: fixed; inset: 0; z-index: 79; background: rgba(16,24,40,.45);
   opacity: 0; pointer-events: none; transition: opacity .2s ease;
 }
 .reader-sidebar-backdrop.open { opacity: 1; pointer-events: auto; }
-.reader-sidebar-list { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
-.reader-sidebar-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 14px; text-align: start; border-bottom: 1px solid var(--b-line); }
+.reader-sidebar-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.reader-sidebar-item { width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 8px 14px; text-align: start; border-bottom: 1px solid var(--b-line); }
 .reader-sidebar-item:hover { background: var(--b-royal-soft); }
 .reader-sidebar-item.current { background: var(--b-royal-soft); box-shadow: inset 3px 0 0 var(--b-royal); }
 [dir="rtl"] .reader-sidebar-item.current { box-shadow: inset -3px 0 0 var(--b-royal); }
+/* Desktop: sidebar is a real grid column inside the viewport, sticky,
+   reading column beside it. No fixed positioning, nothing off-screen. */
 @media (min-width: 1024px) {
-  .reader-shell { display: grid; grid-template-columns: minmax(0,1fr) 320px; align-items: start; }
+  .reader-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: start;
+  }
   .reader-sidebar {
-    position: sticky; top: 0; height: 100vh; width: auto; z-index: 30;
+    position: sticky; top: 0; inset-inline-end: auto; z-index: 30;
+    width: 300px; max-width: 300px; height: 100dvh;
     transform: none; transition: none;
   }
   .reader-sidebar-backdrop { display: none; }
-  .reader-selected-bar { inset-inline-end: 320px; }
 }

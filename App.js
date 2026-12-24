@@ -245,7 +245,7 @@ const App = (rootElement) => {
             if (state.activeTab === 'quran') {
                 // If we are already in the correct mode (reader vs list), skip.
                 // The reader topbar only exists in reader view.
-                const isCurrentlyReader = !!mainContent.querySelector('#reader-topbar, #mushaf-topbar');
+                const isCurrentlyReader = !!mainContent.querySelector('#reader-topbar');
                 if (isCurrentlyReader === state.isReaderMode) return;
             } else {
                 return;
@@ -281,7 +281,6 @@ const App = (rootElement) => {
                 CACHE.selectedSurah = { number: surahNumber };
                 CACHE.activeAyahForNav = ayahNumber;
                 CACHE.readerView = 'reader';
-                CACHE.readerMode = 'translation';
                 state.isAIModalOpen = false;
                 render();
             },
@@ -367,7 +366,6 @@ const App = (rootElement) => {
                 CACHE.selectedSurah = { number: nav.surahNumber };
                 CACHE.activeAyahForNav = nav.ayahNumber;
                 CACHE.readerView = 'reader';
-                CACHE.readerMode = 'translation';
                 state.isAIModalOpen = false;
                 render();
             }
@@ -472,7 +470,7 @@ const App = (rootElement) => {
             }
         };
 
-        if (state.activeTab === 'quran' && CACHE.selectedSurah && (CACHE.readerView === 'reader' || CACHE.readerView === 'mushaf')) {
+        if (state.activeTab === 'quran' && CACHE.selectedSurah && CACHE.readerView === 'reader') {
             const surahNum = CACHE.selectedSurah.number;
             const slug = Object.keys(SURAH_SLUGS).find(key => SURAH_SLUGS[key] === surahNum) || surahNum;
             const surahName = slug.toString().split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('-');
@@ -528,7 +526,7 @@ const App = (rootElement) => {
     const updateUrl = () => {
         let path = state.activeTab === 'home' ? '/' : `/${state.activeTab}`;
         
-        if (state.activeTab === 'quran' && CACHE.selectedSurah && (CACHE.readerView === 'reader' || CACHE.readerView === 'mushaf')) {
+        if (state.activeTab === 'quran' && CACHE.selectedSurah && CACHE.readerView === 'reader') {
             const surahNum = CACHE.selectedSurah.number;
             const slug = Object.keys(SURAH_SLUGS).find(key => SURAH_SLUGS[key] === surahNum) || surahNum;
             path = `/surah/${slug}`;
@@ -556,7 +554,6 @@ const App = (rootElement) => {
                 state.quranMode = 'read';
                 CACHE.selectedSurah = { number: surahNum };
                 CACHE.readerView = 'reader';
-                CACHE.readerMode = 'translation';
             }
         } else if (parts[0] === 'juz' && parts[1]) {
             const juzNum = parseInt(parts[1]);
