@@ -4,6 +4,7 @@ import { CloseIcon, SkipBackwardIcon, SkipForwardIcon, SettingsIcon, ArrowLeftIc
 import { t, getCurrentLanguage } from '../i18n.js';
 import { fetchWithRetry } from '../utils/fetchUtils.js';
 import { fetchQuranEncListCached } from '../utils/quranEncCache.js';
+import { linkifySource } from '../utils/sourceLink.js';
 
 const TAFSIR_CACHE = new Map();
 // Per-ayah recitation (EveryAyah, same reciter set as QuranData RECITERS).
@@ -1007,7 +1008,7 @@ export const renderQuranReader = (container, cache, props) => {
                         ${state.processing ? '<div class="processing-spinner-wrap flex justify-center py-20">' + createSpinner(t('loading')).innerHTML + '</div>' : ''}
                     </div>
                     <div class="mt-10 md:mt-14 pt-8 text-center">
-                        ${s.attribution ? `<p data-translation-attribution class="text-[12px] text-slate-600 mb-4" ${state.displayMode === 'arabic' ? 'hidden' : ''}><bdi dir="ltr">${escapeHtml(s.attribution)}</bdi></p>` : ''}
+                        ${s.attribution ? `<p data-translation-attribution class="text-[12px] text-slate-600 mb-4" ${state.displayMode === 'arabic' ? 'hidden' : ''}><bdi dir="ltr">${linkifySource(s.attribution)}</bdi></p>` : ''}
                         <div class="flex items-center justify-center gap-3 pb-2">
                             <button type="button" id="reader-footer-prev" class="px-4 min-h-[44px] bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 ${s.number === 1 ? 'opacity-40 cursor-not-allowed' : ''}" ${s.number === 1 ? 'disabled' : ''}>${t('prevSurah')}</button>
                             <button type="button" id="reader-footer-next" class="btn-primary px-4 min-h-[44px] rounded-xl text-sm font-bold ${s.number === 114 ? 'opacity-40 cursor-not-allowed' : ''}" ${s.number === 114 ? 'disabled' : ''}>${t('nextSurah')}</button>
@@ -1162,13 +1163,13 @@ export const renderQuranReader = (container, cache, props) => {
                 <div class="mb-10" dir="${state.tafsirData.direction || 'ltr'}">
                     <p class="text-xs font-bold text-theme-600 uppercase tracking-widest mb-3">${t('tafsir')}</p>
                     <p class="text-base md:text-lg leading-relaxed text-slate-700 whitespace-pre-line">${escapeHtml(state.tafsirData.footnotes)}</p>
-                    ${state.tafsirData.attribution ? `<p class="text-[11px] text-slate-500 mt-3">${escapeHtml(state.tafsirData.attribution)}</p>` : ''}
-                </div>` : (state.pageData?.attribution && lang !== 'ar' ? `<p class="text-[11px] text-slate-500 mb-10">${escapeHtml(state.pageData.attribution)}</p>` : '')}
+                    ${state.tafsirData.attribution ? `<p class="text-[11px] text-slate-500 mt-3"><bdi dir="ltr">${linkifySource(state.tafsirData.attribution)}</bdi></p>` : ''}
+                </div>` : (state.pageData?.attribution && lang !== 'ar' ? `<p class="text-[11px] text-slate-500 mb-10"><bdi dir="ltr">${linkifySource(state.pageData.attribution)}</bdi></p>` : '')}
 
                 <div class="mb-10">
                     <p class="text-xs font-bold text-theme-600 uppercase tracking-widest mb-3">${t('wordByWord')}</p>
                     <div id="wbw-words" class="flex flex-wrap gap-2" dir="rtl"><p class="text-sm text-slate-500">Loading…</p></div>
-                    <p class="text-[11px] text-slate-500 mt-3">Word-by-word: Quran.com API. Source: quran.com</p>
+                    <p class="text-[11px] text-slate-500 mt-3">Word-by-word: Quran.com API. ${linkifySource('Source: quran.com')}</p>
                 </div>
 
                 <div class="flex flex-col gap-3">
@@ -1459,7 +1460,7 @@ export const renderQuranReader = (container, cache, props) => {
                         <select id="quranenc-translation-select" dir="ltr" aria-label="${t('translation')}" class="ps-3 pe-10 min-h-[44px] bg-white rounded-lg border border-slate-300 text-[13px] font-bold text-slate-700 outline-none w-full">
                             ${quranEncPickerHtml(state.translations, state.translationKey)}
                         </select>
-                        ${state.pageData?.attribution ? `<p class="text-[11px] text-slate-500">${escapeHtml(state.pageData.attribution)}</p>` : ''}
+                        ${state.pageData?.attribution ? `<p class="text-[11px] text-slate-500"><bdi dir="ltr">${linkifySource(state.pageData.attribution)}</bdi></p>` : ''}
                     </div>
                     <div class="space-y-3">
                         <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">${t('ayahAudio')}</label>

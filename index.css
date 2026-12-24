@@ -327,3 +327,12 @@ input:focus, select:focus, textarea:focus { outline-color: var(--b-royal); }
   display: flex; align-items: center; justify-content: center;
   font-size: 0.36em; line-height: 1;
 }
+
+/* Attribution source links: subtle blue underline, text unchanged. */
+.source-link {
+  color: #1d4ed8;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+}
+.source-link:hover { color: #1e40af; }

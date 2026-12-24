@@ -9,6 +9,7 @@ import {
 // (blank modal for 15s+). The shell/history must render instantly.
 let markedParse = null;
 import { fetchQuranEncListCached } from '../utils/quranEncCache.js';
+import { linkifySource } from '../utils/sourceLink.js';
 
 const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sanitizeHtml = (html) => String(html ?? '')
@@ -120,7 +121,7 @@ export const renderAIAssistant = (container, props) => {
             msgEl.innerHTML = `
                 <div dir="auto" class="max-w-[85%] px-4 py-3 rounded-xl text-sm leading-relaxed markdown-content break-words min-w-0 ${msg.role === 'user' ? 'bg-[#101828] text-white' : msg.failed ? 'bg-red-50 text-red-800 border border-red-200' : 'bg-white text-slate-800 border border-[#e4e7ec]'}">
                     ${content}
-                    ${msg.sources ? `<p class="mt-2 pt-2 border-t border-slate-200 text-[11px] text-slate-500 break-words">${escapeHtml(msg.sources)}</p>` : ''}
+                    ${msg.sources ? `<p class="mt-2 pt-2 border-t border-slate-200 text-[11px] text-slate-500 break-words">${linkifySource(msg.sources)}</p>` : ''}
                 </div>
             `;
             chatArea.appendChild(msgEl);

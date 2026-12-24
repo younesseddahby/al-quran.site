@@ -1,5 +1,6 @@
 import { t, getCurrentLanguage } from '../i18n.js';
 import { fetchWithRetry } from '../utils/fetchUtils.js';
+import { linkifySource, sourceLineHtml } from '../utils/sourceLink.js';
 import { BookOpenIcon, ShareIcon } from './Icons.js';
 
 // IslamHouse library (books, articles, audio lectures, videos), used under
@@ -82,7 +83,7 @@ export const renderLibrary = (container, props = {}) => {
                 <div class="w-11 h-11 rounded-xl bg-theme-500/10 flex items-center justify-center text-theme-600">${BookOpenIcon({ className: 'w-5 h-5' })}</div>
                 <div>
                     <h2 class="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">${esc(t('library') || 'Library')}</h2>
-                    <p class="text-sm text-slate-600"><bdi dir="ltr">Source: IslamHouse.com</bdi></p>
+                    <p class="text-sm text-slate-600"><bdi dir="ltr">${sourceLineHtml('IslamHouse.com')}</bdi></p>
                 </div>
             </div>
             <div class="flex flex-wrap items-center gap-2 my-4">
@@ -100,7 +101,7 @@ export const renderLibrary = (container, props = {}) => {
                     <div class="min-w-0 flex-1">
                         <h3 class="font-bold text-sm text-slate-800 leading-snug break-words">${esc(item.title)}</h3>
                         ${item.description ? `<p class="text-xs text-slate-500 leading-relaxed mt-1 break-words">${esc(item.description)}</p>` : ''}
-                        <p class="text-[12px] text-slate-600 mt-2 break-words"><bdi>${esc(attributionOf(item))}</bdi></p>
+                        <p class="text-[12px] text-slate-600 mt-2 break-words"><bdi>${linkifySource(attributionOf(item))}</bdi></p>
                         ${attachmentHtml(item)}
                         <button type="button" data-share="${i}" class="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[12px] font-bold text-slate-600">${ShareIcon({ className: 'w-3.5 h-3.5' })} ${esc(t('share'))}</button>
                     </div>

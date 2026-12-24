@@ -1,5 +1,6 @@
 import { t, getCurrentLanguage } from '../i18n.js';
 import { fetchWithRetry } from '../utils/fetchUtils.js';
+import { sourceLineHtml } from '../utils/sourceLink.js';
 import { ArrowLeftIcon, ArrowRightIcon, ShareIcon, ChevronRightIcon } from './Icons.js';
 
 // HadeethEnc (IslamHouse) hadith by topic, used under Abdullah Radman's
@@ -76,7 +77,7 @@ export const renderHadithEnc = (container, props = {}) => {
                     </div>
                     <div class="w-6 h-6 shrink-0 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">${ChevronRightIcon({ className: `w-3 h-3 ${dir === 'rtl' ? 'rotate-180' : ''}` })}</div>
                 </button>`).join('')}</div>
-                <p class="text-[12px] text-slate-600 mt-6"><bdi dir="ltr">Source: HadeethEnc.com</bdi></p>`;
+                <p class="text-[12px] text-slate-600 mt-6"><bdi dir="ltr">${sourceLineHtml('HadeethEnc.com')}</bdi></p>`;
         } else if (state.view === 'list') {
             body = `
                 <button type="button" id="hadeethenc-back" class="mb-4 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[12px] font-bold text-slate-600 flex items-center gap-1">${BackIcon({ className: 'w-4 h-4' })} ${t('back')}</button>
@@ -90,7 +91,7 @@ export const renderHadithEnc = (container, props = {}) => {
                     <span class="text-xs font-bold text-slate-600"><bdi dir="ltr">${state.page} / ${state.lastPage}</bdi></span>
                     <button type="button" id="hadeethenc-next" aria-label="Next page" ${state.page >= state.lastPage ? 'disabled' : ''} class="btn-primary px-4 min-h-[44px] rounded-xl text-sm font-bold disabled:opacity-40">→</button>
                 </div>
-                <p class="text-[12px] text-slate-600 mt-6"><bdi dir="ltr">Source: HadeethEnc.com</bdi></p>`;
+                <p class="text-[12px] text-slate-600 mt-6"><bdi dir="ltr">${sourceLineHtml('HadeethEnc.com')}</bdi></p>`;
         } else if (state.view === 'detail' && state.detail) {
             const h = state.detail;
             body = `
@@ -104,7 +105,7 @@ export const renderHadithEnc = (container, props = {}) => {
                 ${(h.hints && h.hints.length) ? `<p class="text-xs font-bold uppercase tracking-widest text-slate-500 mb-2">${t('benefits')}</p>
                 <ul class="list-disc ps-5 space-y-2 mb-6">${h.hints.map(x => `<li class="text-base leading-relaxed text-slate-700 whitespace-pre-line">${escapeHtml(x)}</li>`).join('')}</ul>` : ''}
                 <button type="button" id="hadeethenc-share" class="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 flex items-center gap-2">${ShareIcon({ className: 'w-4 h-4' })} ${t('share')}</button>
-                <p class="text-[12px] text-slate-600 mt-6"><bdi dir="ltr">Source: HadeethEnc.com</bdi></p>`;
+                <p class="text-[12px] text-slate-600 mt-6"><bdi dir="ltr">${sourceLineHtml('HadeethEnc.com')}</bdi></p>`;
         }
         container.innerHTML = `
             <div dir="${dir}" class="w-full py-6 md:py-10">

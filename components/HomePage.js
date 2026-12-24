@@ -2,6 +2,7 @@ import { t, getCurrentLanguage } from '../i18n.js';
 import { BookOpenIcon, ListenIcon, HadithIcon, ClockIcon, ShieldIcon, BeadsIcon, ChevronRightIcon, QuizIcon, BookmarkIcon, QiblaIcon, UsersIcon, QuranIcon, SparklesIcon, CalendarIcon } from './Icons.js';
 import { fetchWithRetry } from '../utils/fetchUtils.js';
 import { fetchQuranEncListCached } from '../utils/quranEncCache.js';
+import { linkifySource, sourceLineHtml } from '../utils/sourceLink.js';
 
 // --- HELPER FUNCTIONS ---
 const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -381,7 +382,7 @@ const renderDailyHadith = (container) => {
         <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-theme-700 mb-3">${t('hadithOfTheDay')}</p>
         <p id="daily-hadith-text" class="text-base leading-relaxed text-[#101828]">...</p>
         <p id="daily-hadith-ref" class="text-xs text-slate-500 font-medium mt-3"></p>
-        <p class="text-[12px] text-slate-600 mt-1"><bdi dir="ltr">Source: HadeethEnc.com</bdi></p>
+        <p class="text-[12px] text-slate-600 mt-1"><bdi dir="ltr">${sourceLineHtml('HadeethEnc.com')}</bdi></p>
         <button type="button" id="daily-hadith-share" class="mt-4 px-4 min-h-[44px] bg-white border border-[#e4e7ec] rounded-full text-[12px] font-bold text-slate-600">${t('share')}</button>
     `;
     container.appendChild(card);
@@ -529,7 +530,7 @@ export const renderHomePage = (container, props) => {
                 textEl.textContent = `"${ayah.text}"`;
                 textEl.dir = ayah.direction || 'ltr';
                 dailyVerseCard.querySelector('#daily-ayah-ref').textContent = `${t('surah')} ${ayah.surahNumber}:${ayah.numberInSurah}`;
-                dailyVerseCard.querySelector('#daily-ayah-attribution').textContent = ayah.attribution || '';
+                dailyVerseCard.querySelector('#daily-ayah-attribution').innerHTML = ayah.attribution ? `<bdi dir="ltr">${linkifySource(ayah.attribution)}</bdi>` : '';
                 dailyVerseCard.querySelector('#daily-ayah-share').onclick = () => shareText(
                     `${t('surah')} ${ayah.surahNumber}:${ayah.numberInSurah}`,
                     `"${ayah.arabic}"\n\n${ayah.text}${ayah.attribution ? `\n${ayah.attribution}` : ''}\n\n— Quran ${ayah.surahNumber}:${ayah.numberInSurah}\n\nRead more at: ${window.location.origin}/surah/${ayah.surahNumber}`);
