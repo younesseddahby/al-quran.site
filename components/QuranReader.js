@@ -6,6 +6,33 @@ import { fetchWithRetry } from '../utils/fetchUtils.js';
 
 const TAFSIR_CACHE = new Map();
 
+// QuranEnc (IslamHouse) translations, used under the terms agreed with
+// Abdullah Radman: text shown in full exactly as published, source shown
+// where the content appears, content stays free, latest version taken
+// (version is read live from the API list below), errors reported to
+// admin@islamhouse.com.
+const QURANENC_TRANSLATIONS = [
+    { key: 'english_rwwad', label: 'English — Rowwad', attributionName: 'Rowwad Translation Center', fallbackVersion: '1.0.22' },
+    { key: 'french_rashid', label: 'Français — Rachid Maach', attributionName: 'Rachid Maach', fallbackVersion: '1.0.6' },
+];
+let quranEncVersions = null;
+const fetchQuranEncVersions = async () => {
+    if (quranEncVersions) return quranEncVersions;
+    try {
+        const res = await fetchWithRetry('https://quranenc.com/api/v1/translations/list');
+        const data = await res.json();
+        quranEncVersions = {};
+        (data.translations || []).forEach(tr => { quranEncVersions[tr.key] = tr.version; });
+    } catch (e) { quranEncVersions = {}; }
+    return quranEncVersions;
+};
+const quranEncAttribution = (key, versions) => {
+    const meta = QURANENC_TRANSLATIONS.find(tr => tr.key === key) || QURANENC_TRANSLATIONS[0];
+    const version = (versions && versions[key]) || meta.fallbackVersion;
+    return `${meta.attributionName}, version ${version}. Source: QuranEnc.com`;
+};
+const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 export const renderQuranReader = (container, cache, props) => {
     const { setReaderMode, isReaderMode, readerConfig } = props;
 
@@ -29,7 +56,8 @@ export const renderQuranReader = (container, cache, props) => {
         verseSearchQuery: '',
         verseSearchResults: [],
         searchingVerses: false,
-        error: null
+        error: null,
+        translationKey: localStorage.getItem('quranenc_translation') || 'english_rwwad'
     };
 
     let contentArea = container.querySelector('.quran-reader-inner');
@@ -205,7 +233,7 @@ export const renderQuranReader = (container, cache, props) => {
         
         if (!ayah) return;
         
-        const shareText = `"${ayah.text}"\n\n${ayah.translation || ''}\n\n— Quran ${surah.englishName} (${surahNum}:${ayahNum})\n\nRead more at: ${window.location.origin}/surah/${surahNum}`;
+        const shareText = `"${ayah.text}"\n\n${ayah.translation || ''}${state.pageData?.attribution ? `\n${state.pageData.attribution}` : ''}\n\n— Quran ${surah.englishName} (${surahNum}:${ayahNum})\n\nRead more at: ${window.location.origin}/surah/${surahNum}`;
         
         if (navigator.share) {
             try {
@@ -238,7 +266,7 @@ export const renderQuranReader = (container, cache, props) => {
         const displayMode = props.readerDisplayMode || 'both';
         
         // Use cached page data if available and correct surah
-        if (state.pageData?.number === num && state.pageData?.lang === lang) {
+        if (state.pageData?.number === num && state.pageData?.lang === lang && state.pageData?.translationKey === state.translationKey) {
             setState({ view: 'reader', activeAyah: ayah });
             requestAnimationFrame(() => {
                 const container = contentArea.querySelector('#ayah-container');
@@ -262,23 +290,34 @@ export const renderQuranReader = (container, cache, props) => {
             
             const edition = editionMap[lang] || 'en.sahih';
             
-            // Fetch Arabic and Translation in parallel
-            const [resAr, resTr] = await Promise.all([
+            // Fetch Arabic, QuranEnc translation and fallback translation
+            // in parallel. Arabic reading must never break: if QuranEnc is
+            // down we fall back to the previous translation source.
+            const translationKey = state.translationKey;
+            const [resAr, quranEnc, resTr, versions] = await Promise.all([
                 fetchWithRetry(`https://api.alquran.cloud/v1/surah/${num}`),
-                lang !== 'ar' ? fetchWithRetry(`https://api.alquran.cloud/v1/surah/${num}/${edition}`) : Promise.resolve(null)
+                fetchWithRetry(`https://quranenc.com/api/v1/translation/sura/${translationKey}/${num}`)
+                    .then(r => r.json()).catch(() => null),
+                lang !== 'ar' ? fetchWithRetry(`https://api.alquran.cloud/v1/surah/${num}/${edition}`).catch(() => null) : Promise.resolve(null),
+                fetchQuranEncVersions()
             ]);
 
             const dataAr = await resAr.json();
-            const dataTr = resTr ? await resTr.json() : null;
-            
+            const dataTr = resTr ? await resTr.json().catch(() => null) : null;
+            const encAyahs = (quranEnc && Array.isArray(quranEnc.result) && quranEnc.result.length === dataAr.data.ayahs.length)
+                ? quranEnc.result : null;
+
             const surah = state.surahs.find(s => s.number === num) || dataAr.data;
-            
+
             const combinedAyahs = dataAr.data.ayahs.map((a, i) => ({
                 ...a,
-                translation: dataTr ? dataTr.data.ayahs[i].text : null
+                // QuranEnc text is shown in full, exactly as published.
+                translation: encAyahs ? encAyahs[i].translation : (dataTr ? dataTr.data.ayahs[i].text : null),
+                footnotes: encAyahs ? (encAyahs[i].footnotes || '') : ''
             }));
 
-            const pageData = { ...dataAr.data, ayahs: combinedAyahs, lang };
+            const pageData = { ...dataAr.data, ayahs: combinedAyahs, lang, translationKey,
+                attribution: encAyahs ? quranEncAttribution(translationKey, versions) : null };
             
             // Update cache before calling setReaderMode to ensure new instance sees it
             cache.readerPageData = pageData;
@@ -338,7 +377,7 @@ export const renderQuranReader = (container, cache, props) => {
             const batch = ayahs.slice(index, index + batchSize);
             
             let html = '';
-            if (isArabicOnly || (displayMode === 'both' && !lang.includes('en') && !lang.includes('id') && !lang.includes('tr'))) {
+            if (displayMode === 'arabic' || (isArabicOnly && displayMode !== 'both' && displayMode !== 'translation')) {
                 // Mushaf style (inline)
                 html = batch.map((a, i) => `
                     <span class="ayah-item ayah-span cursor-pointer hover:text-theme-600 transition-colors inline ${state.activeAyah == a.numberInSurah ? 'active-ayah-span' : ''}" 
@@ -384,9 +423,10 @@ export const renderQuranReader = (container, cache, props) => {
                             ` : ''}
                         </div>
                         ${displayMode !== 'arabic' ? `
-                            <p class="text-[15px] md:text-base text-slate-600 font-serif leading-relaxed ${isArabicOnly ? 'text-right' : 'text-left'}">
-                                ${a.translation || ''}
+                            <p class="text-[15px] md:text-base text-slate-600 font-serif leading-relaxed text-left">
+                                ${escapeHtml(a.translation || '')}
                             </p>
+                            ${a.footnotes ? `<p class="text-[13px] md:text-sm text-slate-500 leading-relaxed text-left mt-1 whitespace-pre-line">${escapeHtml(a.footnotes)}</p>` : ''}
                         ` : ''}
                     </div>
                 `}).join('');
@@ -642,7 +682,7 @@ export const renderQuranReader = (container, cache, props) => {
 
         // If we are already showing this surah, don't re-render the whole shell
         // This prevents wiping out the ayahs rendered by renderAyahsBatch
-        if (contentArea.dataset.surahId == s.number && contentArea.querySelector('#reader-topbar')) {
+        if (contentArea.dataset.surahId == s.number && contentArea.dataset.translationKey === (s.translationKey || '') && contentArea.querySelector('#reader-topbar')) {
             const jumpTrigger = contentArea.querySelector('#jump-trigger');
             if (jumpTrigger) {
                 jumpTrigger.innerHTML = `${t('surah')} ${s.number} • ${t('ayah')} ${state.activeAyah}`;
@@ -656,6 +696,7 @@ export const renderQuranReader = (container, cache, props) => {
         }
 
         contentArea.dataset.surahId = s.number;
+        contentArea.dataset.translationKey = s.translationKey || '';
         const isRtl = getCurrentLanguage() === 'ar';
         const BackIcon = isRtl ? ArrowRightIcon : ArrowLeftIcon;
         const fontSizeClass = `font-size-${props.fontSize || 'medium'}`;
@@ -709,6 +750,13 @@ export const renderQuranReader = (container, cache, props) => {
                         </p>
                     </div>
 
+                    <div class="flex flex-col items-center gap-1.5 mb-3 relative z-10">
+                        <select id="quranenc-translation-select" aria-label="Translation" class="px-3 py-1.5 bg-white rounded-lg border border-slate-200 text-[12px] font-bold text-slate-600 outline-none">
+                            ${QURANENC_TRANSLATIONS.map(tr => `<option value="${tr.key}" ${tr.key === state.translationKey ? 'selected' : ''}>${tr.label}</option>`).join('')}
+                        </select>
+                        ${s.attribution ? `<p class="text-[11px] text-slate-500">${escapeHtml(s.attribution)}</p>` : ''}
+                    </div>
+
                     <div class="text-center mb-2 md:mb-4 relative z-10">
                          ${(s.number !== 1 && s.number !== 9) ? `
                             <div class="mb-1 md:mb-2">
@@ -732,6 +780,7 @@ export const renderQuranReader = (container, cache, props) => {
                             <span class="text-[11px] font-bold text-slate-500 uppercase tracking-[0.25em]">${s.name}</span>
                             <div class="h-px w-10 bg-slate-300 dark:bg-slate-700"></div>
                         </div>
+                        ${s.attribution ? `<p class="text-[11px] text-slate-500 mb-4">${escapeHtml(s.attribution)}</p>` : ''}
                         <div class="flex items-center justify-center gap-3 pb-2">
                             <button id="reader-footer-prev" class="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 hover:text-theme-600 hover:border-theme-500/40 transition-colors shadow-sm ${s.number === 1 ? 'opacity-40 cursor-not-allowed' : ''}" ${s.number === 1 ? 'disabled' : ''}>${t('prevSurah')}</button>
                             <button id="reader-footer-next" class="px-4 py-2.5 bg-theme-600 text-white rounded-xl text-sm font-bold hover:bg-theme-700 transition-colors shadow-sm ${s.number === 114 ? 'opacity-40 cursor-not-allowed' : ''}" ${s.number === 114 ? 'disabled' : ''}>${t('nextSurah')}</button>
@@ -811,6 +860,16 @@ export const renderQuranReader = (container, cache, props) => {
         };
         contentArea.querySelector('#jump-trigger').onclick = () => setModalState({ isJumpModal: true });
         contentArea.querySelector('#settings-trigger').onclick = () => setModalState({ isSettingsModal: true });
+        const translationSelect = contentArea.querySelector('#quranenc-translation-select');
+        if (translationSelect) translationSelect.onchange = () => {
+            state.translationKey = translationSelect.value;
+            localStorage.setItem('quranenc_translation', state.translationKey);
+            const ayah = state.activeAyah;
+            state.pageData = null;
+            cache.readerPageData = null;
+            contentArea.dataset.surahId = '';
+            fetchPage(s.number, ayah);
+        };
         contentArea.querySelector('#reader-prev-surah').onclick = () => fetchPage(s.number - 1);
         contentArea.querySelector('#reader-next-surah').onclick = () => fetchPage(s.number + 1);
         contentArea.querySelector('#reader-footer-prev').onclick = () => fetchPage(s.number - 1);
@@ -925,6 +984,12 @@ export const renderQuranReader = (container, cache, props) => {
                         </div>
                     ` : (state.tafsirData?.text || t('tafsirNotFound'))}
                 </div>
+
+                ${(() => { const cur = state.pageData?.ayahs.find(a => a.numberInSurah == ayahNum); return cur?.footnotes ? `
+                <div class="mb-10 text-left">
+                    <p class="text-xs font-bold text-theme-600 uppercase tracking-widest mb-3">Tafsir — ${escapeHtml(state.pageData.attribution || '')}</p>
+                    <p class="text-base md:text-lg leading-relaxed text-slate-700 dark:text-slate-200 whitespace-pre-line">${escapeHtml(cur.footnotes)}</p>
+                </div>` : ''; })()}
 
                 <div class="flex flex-col gap-4">
                     <button id="tafsir-ai-btn" class="w-full py-4 rounded-2xl bg-theme-500 text-white font-bold flex items-center justify-center gap-3 hover:bg-theme-600 transition-all active:scale-[0.98] shadow-lg">
