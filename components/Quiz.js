@@ -419,7 +419,7 @@ export const renderQuiz = (container, props) => {
         const BackIcon = isRtl ? ArrowRightIcon : ArrowLeftIcon;
 
         container.innerHTML = `
-            <div class="max-w-4xl mx-auto space-y-8 fade-in">
+            <div class="w-full quiz-wide space-y-8 fade-in">
                 <div class="flex items-center justify-between mb-8">
                     <div class="flex items-center gap-4">
                         <button id="quiz-back-btn" class="p-2 rounded-full glass hover:bg-theme-100 dark:hover:bg-theme-900/30 text-slate-600 dark:text-slate-400 transition-all border border-slate-200 dark:border-slate-800">
@@ -525,7 +525,7 @@ export const renderQuiz = (container, props) => {
                 startBtn.id = 'start-quiz-btn';
                 startBtn.className = 'w-full mt-8 py-5 bg-theme-600 text-white font-bold rounded-2xl shadow-md hover:bg-theme-700 transition-all active:scale-95 flex items-center justify-center gap-3 fade-in';
                 startBtn.innerHTML = `${PlayIcon({className: 'w-5 h-5'})} ${t('startQuiz')}`;
-                container.querySelector('.max-w-4xl').appendChild(startBtn);
+                container.querySelector('.quiz-wide').appendChild(startBtn);
             }
             startBtn.onclick = () => startQuiz(selectedLevel, selectedCategory);
         };
@@ -536,7 +536,7 @@ export const renderQuiz = (container, props) => {
         const leaderboardContainer = document.createElement('div');
         leaderboardContainer.className = 'mt-12';
         leaderboardContainer.innerHTML = renderLeaderboard();
-        container.querySelector('.max-w-4xl').appendChild(leaderboardContainer);
+        container.querySelector('.quiz-wide').appendChild(leaderboardContainer);
     };
 
     const renderQuizView = () => {
@@ -544,7 +544,7 @@ export const renderQuiz = (container, props) => {
         const progress = ((state.currentQuestionIndex + 1) / state.questions.length) * 100;
 
         container.innerHTML = `
-            <div class="max-w-3xl mx-auto space-y-8 fade-in">
+            <div class="w-full space-y-8 fade-in">
                 <div class="flex justify-between items-center">
                     <div class="flex items-center gap-4">
                         <button id="quit-quiz-btn" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 text-slate-400 hover:text-red-500 transition-all" title="${t('quitAndSave') || 'Quit and Save'}">
@@ -645,7 +645,7 @@ export const renderQuiz = (container, props) => {
         }
 
         container.innerHTML = `
-            <div class="max-w-3xl mx-auto space-y-8 fade-in text-center">
+            <div class="w-full space-y-8 fade-in text-center">
                 <div class="p-12 md:p-20 rounded-2xl glass-card border border-slate-100 dark:border-slate-800 shadow-lg relative overflow-hidden">
                     <div class="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-96 bg-theme-500/5 rounded-full -mt-48"></div>
                     

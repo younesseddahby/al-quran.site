@@ -44,7 +44,7 @@ export const renderAdhanTimes = (container, props = {}) => {
         ` : '';
 
         container.innerHTML = `
-            <div class="space-y-6 p-4 max-w-5xl mx-auto">
+            <div class="space-y-6 w-full">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
                         <h2 class="text-xl font-bold text-slate-900 dark:text-white font-display tracking-tight">${t('adhanAndPrayerTimes')}</h2>

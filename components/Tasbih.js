@@ -50,7 +50,7 @@ export const renderTasbih = (container, props = {}) => {
         const isUnlimited = state.target === 0;
         
         container.innerHTML = `
-            <div class="flex flex-col h-full max-w-2xl mx-auto fade-in">
+            <div class="flex flex-col h-full w-full fade-in">
                 <!-- Header -->
                 <div class="flex items-center justify-between p-4 md:p-6 pb-2">
                     <div class="flex items-center gap-3">

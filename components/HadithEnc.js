@@ -68,8 +68,8 @@ export const renderHadithEnc = (container, props = {}) => {
         } else if (state.error) {
             body = `<div class="text-center py-16 text-slate-500"><p class="font-medium mb-4">${escapeHtml(state.error)}</p><button id="hadeethenc-retry" class="px-4 py-2 bg-theme-600 text-white rounded-xl text-sm font-bold">Retry</button></div>`;
         } else if (state.view === 'categories') {
-            body = `<div class="divide-y divide-slate-200/70">${state.categories.map(c => `
-                <div data-cat="${c.id}" class="hadeethenc-cat py-3 cursor-pointer group flex items-center gap-3">
+            body = `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8">${state.categories.map(c => `
+                <div data-cat="${c.id}" class="hadeethenc-cat py-3 border-b border-slate-200/70 cursor-pointer group flex items-center gap-3">
                     <div class="flex-1 min-w-0">
                         <h3 class="font-bold text-sm md:text-base text-slate-800 group-hover:text-theme-600 truncate">${escapeHtml(c.title)}</h3>
                         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mt-0.5">${escapeHtml(c.hadeeths_count)} hadith</p>
@@ -81,8 +81,8 @@ export const renderHadithEnc = (container, props = {}) => {
             body = `
                 <button id="hadeethenc-back" class="mb-4 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[12px] font-bold text-slate-600 flex items-center gap-1">${BackIcon({ className: 'w-4 h-4' })} ${t('back')}</button>
                 <h3 class="font-bold text-lg text-slate-900 mb-2">${escapeHtml(state.category?.title || '')}</h3>
-                <div class="divide-y divide-slate-200/70">${state.items.map(h => `
-                    <div data-id="${h.id}" class="hadeethenc-item py-3 cursor-pointer group">
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8">${state.items.map(h => `
+                    <div data-id="${h.id}" class="hadeethenc-item py-3 border-b border-slate-200/70 cursor-pointer group">
                         <p class="text-sm md:text-base text-slate-800 group-hover:text-theme-600 leading-relaxed">${escapeHtml(h.title)}</p>
                     </div>`).join('')}</div>
                 <div class="flex items-center justify-between mt-6">
@@ -107,7 +107,7 @@ export const renderHadithEnc = (container, props = {}) => {
                 <p class="text-[11px] text-slate-500 mt-6">Source: HadeethEnc.com</p>`;
         }
         container.innerHTML = `
-            <div dir="${dir}" class="max-w-3xl mx-auto px-4 py-6 md:py-10">
+            <div dir="${dir}" class="w-full py-6 md:py-10">
                 <div class="flex items-center justify-between gap-3 mb-6">
                     <h2 class="text-xl md:text-2xl font-bold font-display text-slate-900">${t('hadith')}</h2>
                     ${langPicker()}

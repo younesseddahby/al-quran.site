@@ -40,10 +40,10 @@ const App = (rootElement) => {
     // Dead-setting cleanup: drop stored values left over from Surah List Layout.
     localStorage.removeItem('surahListLayout');
     localStorage.removeItem('surahGridCols');
+    localStorage.removeItem('theme');
 
     let state = {
         activeTab: 'home',
-        theme: localStorage.getItem('theme') === 'dark' ? 'dark' : 'light',
         language: localStorage.getItem('language') || 'en',
         fontSize: localStorage.getItem('fontSize') || 'medium',
         arabicFont: localStorage.getItem('arabicFont') || 'noto_naskh_arabic',
@@ -81,7 +81,7 @@ const App = (rootElement) => {
 
     const applyStyles = () => {
         const root = document.documentElement;
-        root.className = `${state.theme === 'dark' ? 'dark' : 'light'} theme-classic ${state.arabicFont}`;
+        root.className = `light theme-classic ${state.arabicFont}`;
 
         const colors = THEME_COLORS.blue;
         Object.entries(colors).forEach(([shade, hex]) => {
@@ -114,7 +114,7 @@ const App = (rootElement) => {
 
     const renderHeader = () => {
         const isHidden = state.activeTab === 'settings' || (state.activeTab === 'quran' && state.isReaderMode);
-        header.className = isHidden ? 'hidden' : 'bg-white sticky top-0 z-40 border-b border-slate-200/50 dark:border-slate-800/50';
+        header.className = isHidden ? 'hidden' : 'bg-white sticky top-0 z-40 border-b border-slate-200/50';
         if (isHidden) return;
 
         const isHome = state.activeTab === 'home';
@@ -126,8 +126,8 @@ const App = (rootElement) => {
         // navigation wasted work and reset its state, so only update those bits
         // unless the language changed or we moved between home and an inner tab.
         if (headerBuilt && lastHeaderLanguage === state.language && lastHeaderIsHome === isHome) {
-            const DESK_ACTIVE = ['text-theme-700', 'dark:text-theme-300', 'bg-theme-500/15', 'shadow-sm', 'font-bold', 'ring-1', 'ring-theme-500/20'];
-            const DESK_INACTIVE = ['text-slate-600', 'dark:text-slate-400', 'hover:bg-slate-100', 'dark:hover:bg-slate-800/50', 'hover:text-slate-900', 'dark:hover:text-slate-200'];
+            const DESK_ACTIVE = ['text-theme-700', 'bg-theme-500/15', 'shadow-sm', 'font-bold', 'ring-1', 'ring-theme-500/20'];
+            const DESK_INACTIVE = ['text-slate-600', 'hover:bg-slate-100', 'hover:text-slate-900'];
             header.querySelectorAll('[data-tab]').forEach(b => {
                 const on = b.dataset.tab === state.activeTab;
                 b.classList.remove(...(on ? DESK_INACTIVE : DESK_ACTIVE));
@@ -137,25 +137,25 @@ const App = (rootElement) => {
         }
 
         header.innerHTML = `
-            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="w-full px-4 sm:px-6 lg:px-10 xl:px-12">
                 <div class="flex justify-between items-center h-14 md:h-16">
                     <div class="flex items-center gap-2 md:gap-3">
                         ${!isHome ? `
-                            <button id="header-back-btn" class="p-2 -ml-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1 text-slate-600 dark:text-slate-300">
+                            <button id="header-back-btn" class="p-2 -ml-2 rounded-full hover:bg-slate-100 transition-colors flex items-center gap-1 text-slate-600">
                                 ${BackIcon({className: "w-5 h-5"})}
                             </button>
                         ` : ''}
-                        <h1 class="text-base md:text-lg font-bold text-slate-900 dark:text-white font-display tracking-tight">${t('appName')}</h1>
+                        <h1 class="text-base md:text-lg font-bold text-slate-900 font-display tracking-tight">${t('appName')}</h1>
                     </div>
                     <nav class="hidden lg:flex items-center gap-1 text-sm font-medium">
                          ${getTabs().map(tab => `
-                            <button data-tab="${tab.id}" class="flex items-center gap-2 px-4 py-1.5 rounded-full transition-colors ${state.activeTab === tab.id ? 'text-theme-700 dark:text-theme-300 bg-theme-500/15 shadow-sm font-bold ring-1 ring-theme-500/20' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-200'}">
+                            <button data-tab="${tab.id}" class="flex items-center gap-2 px-4 py-1.5 rounded-full transition-colors ${state.activeTab === tab.id ? 'text-theme-700 bg-theme-500/15 shadow-sm font-bold ring-1 ring-theme-500/20' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}">
                                 ${tab.icon({className: "w-4 h-4"})} <span>${tab.label}</span>
                             </button>
                         `).join('')}
                     </nav>
                     <div class="flex items-center gap-2">
-                        <button id="header-settings-btn" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-slate-600 dark:text-slate-300">
+                        <button id="header-settings-btn" class="p-2 rounded-full hover:bg-slate-100 transition-colors text-slate-600">
                             ${SettingsIcon({className: "w-5 h-5"})}
                         </button>
                     </div>
@@ -183,14 +183,14 @@ const App = (rootElement) => {
 
     const renderMobileNav = () => {
         const isHidden = (state.isReaderMode && state.activeTab === 'quran') || state.activeTab === 'settings';
-        mobileNav.className = isHidden ? 'hidden' : 'lg:hidden fixed bottom-0 left-0 right-0 bg-white z-50 border-t border-slate-200/50 dark:border-slate-800/50 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.05)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.2)]';
+        mobileNav.className = isHidden ? 'hidden' : 'lg:hidden fixed bottom-0 left-0 right-0 bg-white z-50 border-t border-slate-200/50 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.05)]';
         mobileNavPlaceholder.className = isHidden ? 'hidden' : 'lg:hidden h-16';
         if (isHidden) return;
 
         // Shell-once: same idea as the header — only the active tab pill moves.
         if (mobileNavBuilt && lastNavLanguage === state.language) {
-            const MOB_ACTIVE = ['text-theme-600', 'dark:text-theme-400'];
-            const MOB_INACTIVE = ['text-slate-500', 'dark:text-slate-400', 'hover:text-slate-700', 'dark:hover:text-slate-300'];
+            const MOB_ACTIVE = ['text-theme-600'];
+            const MOB_INACTIVE = ['text-slate-500', 'hover:text-slate-700'];
             mobileNav.querySelectorAll('button').forEach(b => {
                 const on = b.dataset.tab === state.activeTab;
                 b.classList.remove(...(on ? MOB_INACTIVE : MOB_ACTIVE));
@@ -206,7 +206,7 @@ const App = (rootElement) => {
         mobileNav.innerHTML = `
             <div class="flex items-center justify-around h-16 px-2 overflow-x-auto hide-scrollbar relative">
                 ${getTabs().map(tab => `
-                    <button data-tab="${tab.id}" class="relative flex-shrink-0 flex flex-col items-center justify-center w-16 h-full space-y-1 transition-colors ${state.activeTab === tab.id ? 'text-theme-600 dark:text-theme-400' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'}">
+                    <button data-tab="${tab.id}" class="relative flex-shrink-0 flex flex-col items-center justify-center w-16 h-full space-y-1 transition-colors ${state.activeTab === tab.id ? 'text-theme-600' : 'text-slate-500 hover:text-slate-700'}">
                         <div class="p-1.5 rounded-xl transition-colors ${state.activeTab === tab.id ? 'bg-theme-500/10' : ''}">
                             ${tab.icon({className: `w-5 h-5`})}
                         </div>
@@ -252,7 +252,7 @@ const App = (rootElement) => {
         mainContent.innerHTML = '';
         mainContent.className = state.isReaderMode && state.activeTab === 'quran' 
             ? 'w-full px-0 py-0 pb-24' 
-            : 'container mx-auto px-2 sm:px-4 py-4 md:py-6 pb-24 md:pb-8';
+            : 'w-full px-3 sm:px-6 lg:px-10 xl:px-12 py-4 md:py-6 pb-24 md:pb-8';
         
         lastRenderedLanguage = state.language;
         lastRenderedTab = state.activeTab;
@@ -267,7 +267,6 @@ const App = (rootElement) => {
                 render();
             },
             setReaderMode: (c) => { state.isReaderMode = !!c; state.readerConfig = c; render(); },
-            setTheme: (t) => { state.theme = t; applyStyles(); localStorage.setItem('theme', t); render(); },
             setLanguage: (l) => { state.language = l; setI18nLanguage(l); localStorage.setItem('language', l); render(); },
             setArabicFont: (f) => { state.arabicFont = f; applyStyles(); localStorage.setItem('arabicFont', f); render(); },
             setFontSize: (s) => { state.fontSize = s; applyStyles(); localStorage.setItem('fontSize', s); render(); },
@@ -530,7 +529,7 @@ const App = (rootElement) => {
         }
 
         if (window.location.pathname !== path) {
-            window.history.pushState({ tab: state.activeTab }, '', path);
+            window.history.pushState({ tab: state.activeTab }, path);
         }
     };
 
@@ -583,7 +582,7 @@ const App = (rootElement) => {
     initI18n(state.language);
     handleInitialRouting();
     applyStyles();
-    appContainer.className = 'min-h-screen bg-parchment dark:bg-night text-ink transition-colors duration-300';
+    appContainer.className = 'min-h-screen bg-parchment text-ink transition-colors duration-300';
     [header, mainContent, mobileNavPlaceholder, mobileNav].forEach(el => appContainer.appendChild(el));
     rootElement.innerHTML = ''; rootElement.appendChild(appContainer);
 

@@ -19,7 +19,7 @@ export const renderAIAssistant = (container, props) => {
     let isTyping = false;
 
     const pageContainer = document.createElement('div');
-    pageContainer.className = "flex flex-col h-full max-w-3xl mx-auto px-4 py-4";
+    pageContainer.className = "flex flex-col h-full w-full px-4 py-4";
     if (isRtl) pageContainer.dir = 'rtl';
 
     // Header: back, title, quiet attribution, clear chat. No animation, no scale pops.

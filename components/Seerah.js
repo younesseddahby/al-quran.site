@@ -15,7 +15,7 @@ export const renderSeerah = (container, props) => {
     const render = () => {
         container.innerHTML = '';
         const wrapper = document.createElement('div');
-        wrapper.className = 'max-w-4xl mx-auto px-4 py-6 space-y-8 fade-in';
+        wrapper.className = 'w-full py-6 space-y-8 fade-in';
 
         if (state.view === 'toc') {
             renderTOC(wrapper);

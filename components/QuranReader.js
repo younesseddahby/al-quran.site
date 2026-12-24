@@ -625,7 +625,7 @@ export const renderQuranReader = (container, cache, props) => {
         let continueReadingHtml = '';
 
         if (state.loading && state.surahs.length === 0) {
-            contentArea.innerHTML = `<div class="max-w-3xl mx-auto px-4 py-8">${renderSkeletonGrid(12).outerHTML}</div>`;
+            contentArea.innerHTML = `<div class="w-full py-8">${renderSkeletonGrid(12).outerHTML}</div>`;
             return;
         }
 
@@ -644,7 +644,7 @@ export const renderQuranReader = (container, cache, props) => {
         const searchPlaceholder = state.listTab === 'verses' ? t('searchVersesPlaceholder') : t('searchSurahPlaceholder');
 
         contentArea.innerHTML = `
-            <div class="max-w-3xl mx-auto px-4 py-6 md:py-10">
+            <div class="w-full py-6 md:py-10">
                 ${continueReadingHtml}
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
                     <div class="flex items-center gap-4">
@@ -670,9 +670,9 @@ export const renderQuranReader = (container, cache, props) => {
                     <button data-tab="verses" class="list-tab-btn px-6 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-colors ${state.listTab === 'verses' ? 'bg-white dark:bg-slate-800 text-theme-600 shadow-sm' : 'text-slate-500'}">${t('verses')}</button>
                 </div>
 
-                <div id="surah-grid" class="divide-y divide-slate-200/70 dark:divide-slate-800">
+                <div id="surah-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8">
                     ${state.listTab === 'surah' ? filtered.map(s => `
-                        <div data-num="${s.number}" class="surah-card py-3 cursor-pointer group">
+                        <div data-num="${s.number}" class="surah-card py-3 border-b border-slate-200/70 cursor-pointer group">
                             
                             <div class="flex items-center gap-3">
                                 <div class="flex items-center gap-2.5 flex-1 min-w-0">
@@ -694,7 +694,7 @@ export const renderQuranReader = (container, cache, props) => {
                             const mapping = JUZ_MAPPING.find(m => m.juz === j);
                             const surah = state.surahs.find(s => s.number === mapping.surah);
                             return `
-                            <div data-juz="${j}" class="juz-card py-3 cursor-pointer group">
+                            <div data-juz="${j}" class="juz-card py-3 border-b border-slate-200/70 cursor-pointer group">
                                 
                                 <div class="flex items-center gap-3">
                                     <div class="w-10 h-10 shrink-0 flex items-center justify-center bg-slate-100 rounded-xl font-bold text-slate-600 group-hover:bg-theme-500/10 group-hover:text-theme-600 transition-colors font-display">

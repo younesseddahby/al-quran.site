@@ -14,7 +14,7 @@ export const renderBookmarks = (container, props) => {
     const render = () => {
         container.innerHTML = '';
         const wrapper = document.createElement('div');
-        wrapper.className = 'max-w-5xl mx-auto px-4 py-8 space-y-8 fade-in';
+        wrapper.className = 'w-full py-8 space-y-8 fade-in';
 
         const quranCount = bookmarks.quran?.length || 0;
         const hadithCount = bookmarks.hadith?.length || 0;

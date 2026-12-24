@@ -361,7 +361,7 @@ const renderExplore = (container) => {
         groupLabel.textContent = group.title;
         container.appendChild(groupLabel);
         const grid = document.createElement('div');
-        grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3';
         grid.innerHTML = group.items.map((link) => `
             <a href="#" data-nav="${link.nav}" ${link.subNav ? `data-sub-nav="${link.subNav}"` : ''} class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 flex items-center gap-3">
                 <div class="w-11 h-11 shrink-0 rounded-xl bg-theme-500/10 flex items-center justify-center text-theme-600">
@@ -420,7 +420,7 @@ export const renderHomePage = (container, props) => {
     const init = () => {
         container.innerHTML = '';
         const homeWrapper = document.createElement('div');
-        homeWrapper.className = 'w-full max-w-3xl mx-auto space-y-8';
+        homeWrapper.className = 'w-full space-y-8';
         if (getCurrentLanguage() === 'ar') homeWrapper.dir = 'rtl';
 
         renderGreeting(homeWrapper);

@@ -21,7 +21,7 @@ export const renderProphetStories = (container, props) => {
     const render = () => {
         container.innerHTML = '';
         const wrapper = document.createElement('div');
-        wrapper.className = 'max-w-4xl mx-auto space-y-6 fade-in pb-20';
+        wrapper.className = 'w-full space-y-6 fade-in pb-20';
 
         if (state.view === 'list') {
             renderListView(wrapper);

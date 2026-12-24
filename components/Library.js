@@ -47,7 +47,7 @@ export const renderLibrary = (container, props = {}) => {
     };
 
     const root = document.createElement('div');
-    root.className = 'max-w-3xl mx-auto px-2 sm:px-4 py-2';
+    root.className = 'w-full py-2';
     container.appendChild(root);
 
     const attachmentHtml = (item) => (item.attachments || []).map(att => {
@@ -88,9 +88,9 @@ export const renderLibrary = (container, props = {}) => {
                 </select>
             </div>
             ${state.loading ? `<p class="text-sm text-slate-500 py-10 text-center">${esc(t('loading') || 'Loading')}…</p>` : `
-            <div class="space-y-3" ${state.lang === 'ar' ? 'dir="rtl"' : ''}>
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3" ${state.lang === 'ar' ? 'dir="rtl"' : ''}>
                 ${state.items.map((item, i) => `
-                <article class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 flex gap-4">
+                <article class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 flex gap-4 h-full min-w-0">
                     ${item.image ? `<img src="${esc(item.image)}" alt="" loading="lazy" class="w-16 h-20 object-cover rounded-lg shrink-0 bg-slate-100">` : ''}
                     <div class="min-w-0 flex-1">
                         <h3 class="font-bold text-sm text-slate-800 leading-snug">${esc(item.title)}</h3>

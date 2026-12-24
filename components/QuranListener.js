@@ -169,7 +169,7 @@ export const renderQuranListener = (container, cache, props) => {
         }
 
         contentContainer.innerHTML = `
-            <div class="max-w-6xl mx-auto px-4 py-4 md:py-8 space-y-6 md:space-y-10 fade-in">
+            <div class="w-full py-4 md:py-8 space-y-6 md:space-y-10 fade-in">
                 ${continueListeningHtml}
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div class="flex items-center gap-3">
@@ -190,7 +190,7 @@ export const renderQuranListener = (container, cache, props) => {
                     </div>
                 </div>
 
-                <div id="reciter-list-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
+                <div id="reciter-list-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
                 </div>
             </div>
         `;
@@ -267,7 +267,7 @@ export const renderQuranListener = (container, cache, props) => {
         const BackIcon = isRtl ? ArrowRightIcon : ArrowLeftIcon;
 
         contentContainer.innerHTML = `
-            <div class="max-w-5xl mx-auto px-4 py-4 md:py-8 space-y-6 md:space-y-8 fade-in">
+            <div class="w-full py-4 md:py-8 space-y-6 md:space-y-8 fade-in">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div class="flex items-center gap-3 md:gap-5">
                         <button id="back-to-reciters" class="p-2 -ml-2 rounded-full glass hover:bg-theme-100 dark:hover:bg-theme-900/30 transition-all active:scale-90 flex items-center gap-1 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800">

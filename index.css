@@ -70,10 +70,6 @@
   border-radius: 0.25rem;
   font-family: monospace;
 }
-.dark .markdown-content code {
-  background: rgba(255,255,255,0.1);
-}
-
 /* Active ayah: the number badge goes solid blue together with the wash, so
    the scroll position and the tapped ayah share ONE highlight treatment. */
 .ayah-item.bg-theme-50 .ayah-num-badge {
@@ -87,14 +83,3 @@ input::placeholder, textarea::placeholder {
   opacity: 1;
 }
 
-/* Dark mode contrast pass: many cards hardcode bg-white / slate text.
-   Scope overrides to .dark only; light theme untouched. */
-.dark .bg-white { background-color: #0f172a !important; }
-.dark .bg-slate-50 { background-color: #020617 !important; }
-.dark .bg-slate-100 { background-color: #1e293b !important; }
-.dark .text-slate-900, .dark .text-slate-800 { color: #f8fafc !important; }
-.dark .text-slate-700, .dark .text-slate-600 { color: #cbd5e1 !important; }
-.dark .text-slate-500 { color: #94a3b8 !important; }
-.dark .border-slate-200, .dark .border-slate-300 { border-color: #1e293b !important; }
-.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: #1e293b !important; }
-.dark input, .dark select, .dark textarea { background-color: #0f172a; color: #f8fafc; }

@@ -99,37 +99,27 @@
 
     <style>
       :root {
-        --bg-light: 245 245 245; /* Slate 50 */
-        --bg-dark: 15 23 42;    /* Slate 900 */
-        --text-light: 15 23 42;   /* Slate 900 */
-        --text-dark: 248 250 252; /* Slate 50 */
+        --bg-light: 245 245 245; /* Slate 50 */    /* Slate 900 */
+        --text-light: 15 23 42;   /* Slate 900 */ /* Slate 50 */
         --theme-primary: 181 137 0;
       }
 
       /* Base Themes */
       .theme-classic {
         --bg-light: 245 245 245;
-        --bg-dark: 15 23 42;
         --text-light: 15 23 42;
-        --text-dark: 248 250 252;
       }
       .theme-emerald {
-        --bg-light: 244 244 245; /* Zinc 100 */
-        --bg-dark: 24 24 27; /* Zinc 900 */
+        --bg-light: 244 244 245; /* Zinc 100 */ /* Zinc 900 */
         --text-light: 24 24 27;
-        --text-dark: 244 244 245;
       }
       .theme-midnight {
-        --bg-light: 250 250 249; /* Stone 50 */
-        --bg-dark: 28 25 23; /* Stone 900 */
+        --bg-light: 250 250 249; /* Stone 50 */ /* Stone 900 */
         --text-light: 28 25 23;
-        --text-dark: 250 250 249;
       }
       .theme-sepia {
-        --bg-light: 245 245 244; /* Stone 100 */
-        --bg-dark: 41 37 36; /* Stone 800 */
+        --bg-light: 245 245 244; /* Stone 100 */ /* Stone 800 */
         --text-light: 41 37 36;
-        --text-dark: 245 245 244;
       }
 
       /* Glassmorphism */
@@ -138,21 +128,11 @@
         border: 1px solid #e7e5e4;
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
       }
-      html.dark .glass {
-        background: #1c1917;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-      }
 
       .glass-card {
         background: #ffffff;
         border: 1px solid #e7e5e4;
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-      }
-      html.dark .glass-card {
-        background: #1c1917;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
       }
 
       body {
@@ -164,10 +144,6 @@
         overflow-x: hidden;
       }
 
-      html.dark body {
-        background-color: rgb(var(--bg-dark));
-        color: rgb(var(--text-dark));
-      }
 
       /* Mushaf Paper Texture */
       .page-texture {
@@ -241,9 +217,6 @@
         border-radius: 4px;
         box-shadow: 0 0 0 4px rgb(var(--theme-color-500-rgb) / 0.05);
         transition: all 0.3s ease;
-      }
-      html.dark .active-ayah-span {
-        background-color: rgb(var(--theme-color-500-rgb) / 0.15);
       }
 
       .ayah-span {
@@ -327,11 +300,6 @@
         pointer-events: auto;
         border: 1px solid #e2e8f0;
       }
-      html.dark .toast {
-        background: #1e293b;
-        color: white;
-        border-color: #334155;
-      }
       @keyframes toastIn { from { opacity: 0; transform: translateY(1rem); } to { opacity: 1; transform: translateY(0); } }
       @keyframes toastOut { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(1rem); } }
       
@@ -346,30 +314,22 @@
 
     <script>
       (function() {
-        const theme = localStorage.getItem('theme') || 'system';
+        localStorage.removeItem('theme');
         const lang = localStorage.getItem('language') || 'en';
         const fontSize = localStorage.getItem('fontSize') || 'medium';
         const arabicFont = localStorage.getItem('arabicFont') || 'noto_naskh_arabic';
-        
-        const effectiveTheme = theme === 'system' ? 
-          (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme;
-
-        document.documentElement.classList.add(effectiveTheme, arabicFont);
+        document.documentElement.classList.add('light', arabicFont);
         document.documentElement.lang = lang;
         document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
       })();
 
       tailwind.config = {
-        darkMode: 'class',
         theme: {
           extend: {
             colors: {
               parchment: 'rgb(var(--bg-light))',
-              night: 'rgb(var(--bg-dark))',
               ink: 'rgb(var(--text-light))',
-              cream: 'rgb(var(--text-dark))',
               line: 'rgba(var(--text-light) / 0.1)',
-              'line-dark': 'rgba(var(--text-dark) / 0.1)',
               theme: {
                 50: 'rgb(var(--theme-color-50-rgb) / <alpha-value>)',
                 100: 'rgb(var(--theme-color-100-rgb) / <alpha-value>)',
@@ -409,7 +369,7 @@
     </script>
   <link rel="stylesheet" href="/index.css">
 </head>
-  <body class="selection:bg-theme-200 dark:selection:bg-theme-900 selection:text-theme-900 dark:selection:text-theme-100">
+  <body class="selection:bg-theme-200 selection:text-theme-900">
     <div id="root"></div>
     <div id="toast-container"></div>
     <script type="module" src="/index.js"></script>

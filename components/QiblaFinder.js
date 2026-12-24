@@ -136,7 +136,7 @@ export const renderQiblaFinder = (container, props = {}) => {
 
     const render = () => {
         container.innerHTML = `
-            <div class="space-y-6 max-w-2xl mx-auto">
+            <div class="space-y-6 w-full">
                 <div class="flex items-center gap-4 mb-8">
                     <button id="qibla-back-btn" class="p-2 -ml-2 rounded-lg hover:bg-slate-100 text-slate-700 transition-colors flex items-center gap-1">
                         ${BackIcon()}

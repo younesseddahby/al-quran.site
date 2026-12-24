@@ -501,7 +501,7 @@ export const renderHadithViewer = (container, props = {}) => {
   let tab = props.jumpToHadith ? 'books' : (localStorage.getItem('hadith_tab') || 'topics');
   const draw = () => {
     container.innerHTML = `
-      <div class="max-w-3xl mx-auto px-4 pt-6">
+      <div class="w-full pt-6">
         <div class="flex p-1 bg-slate-100 rounded-xl w-fit">
           <button data-hadith-tab="topics" class="px-6 py-2 text-xs font-bold uppercase tracking-wider rounded-lg ${tab === 'topics' ? 'bg-white text-theme-600 shadow-sm' : 'text-slate-500'}">Topics</button>
           <button data-hadith-tab="books" class="px-6 py-2 text-xs font-bold uppercase tracking-wider rounded-lg ${tab === 'books' ? 'bg-white text-theme-600 shadow-sm' : 'text-slate-500'}">Books</button>
