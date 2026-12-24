@@ -155,7 +155,36 @@ h1, h2, h3, .font-display { font-family: Inter, ui-sans-system, system-ui, -appl
   background-size: 72px 72px;
 }
 /* Mihrab arch daily cards. */
-.arch-card { border-radius: 999px 999px 18px 18px; max-width: 620px !important; width: 100%; margin-inline: auto; }
+.arch-card { border-radius: 999px 999px 18px 18px; max-width: 620px !important; width: 100%; min-width: 0; box-sizing: border-box; margin-inline: auto; }
+/* Daily ayah/hadith row: sizing lives in plain CSS, not Tailwind CDN
+   utilities. The round-2 cap sat on the card while the row/columns were
+   Tailwind grid + arbitrary max-w classes generated at runtime; if those
+   utilities are missing/late the columns stretch full width and the card
+   cap alone does not hold the layout. Here the tracks themselves are
+   capped at 620px and centered, so no utility generation is involved. */
+.daily-row {
+  display: grid; grid-template-columns: minmax(0, 620px);
+  justify-content: center; justify-items: center; align-items: start;
+  gap: 16px; width: 100%; max-width: 1280px; margin-inline: auto;
+  box-sizing: border-box;
+}
+@media (min-width: 1024px) {
+  .daily-row { grid-template-columns: repeat(2, minmax(0, 620px)); }
+  .daily-row:has(> :only-child) { grid-template-columns: minmax(0, 620px); }
+}
+.daily-card {
+  width: 100%; max-width: 620px; min-width: 0; box-sizing: border-box;
+  justify-self: center;
+}
+/* AI floating button: logical inset + safe bottom offset in plain CSS so
+   it always sits clear of page cards (RTL: inline-end is the left edge). */
+#floating-ai-btn {
+  position: fixed; inset-inline-end: 16px; z-index: 50;
+  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+}
+@media (min-width: 1024px) {
+  #floating-ai-btn { inset-inline-end: 32px; bottom: 32px; }
+}
 @media (max-width: 640px) {
   .arch-card { border-radius: 180px 180px 18px 18px; }
   .islamic-hero { background-size: 56px 56px; }
@@ -204,7 +233,7 @@ input:focus, select:focus, textarea:focus { outline-color: var(--b-royal); }
    sticky under the reader toolbar, own scroll. */
 @media (min-width: 900px) {
   .reader-columns {
-    display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 19vw, 360px);
+    display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 18vw, 340px);
     align-items: start; padding: 16px 24px 0; gap: 24px;
   }
   .reader-side-panel {

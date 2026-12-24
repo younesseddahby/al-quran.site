@@ -1140,8 +1140,8 @@ export const renderQuranReader = (container, cache, props) => {
                     </div>
                     <div class="flex items-center gap-3">
                         <button id="tafsir-play-btn" aria-label="${t('playAyah')}" title="${t('playAyah')}" class="min-h-[44px] px-4 flex items-center gap-2 rounded-full bg-white border border-slate-200 text-slate-700 hover:text-theme-600 transition-colors text-sm font-bold">▶ ${t('playAyah')}</button>
-                        <button id="tafsir-bookmark-btn" aria-label="${t('bookmarkAyah')}" title="${t('bookmarkAyah')}" class="w-12 h-12 flex items-center justify-center rounded-full bg-white border border-slate-200 text-slate-500 hover:text-theme-600 transition-colors">
-                            ${isBookmarked ? BookmarkSolidIcon({className: "w-6 h-6 text-theme-600"}) : BookmarkIcon({className: "w-6 h-6"})}
+                        <button id="tafsir-bookmark-btn" aria-label="${t('bookmarkAyah')}" title="${t('bookmarkAyah')}" class="min-h-[44px] px-4 flex items-center justify-center gap-2 rounded-full bg-white border border-slate-200 text-slate-700 hover:text-theme-600 transition-colors text-sm font-bold">
+                            ${isBookmarked ? BookmarkSolidIcon({className: "w-5 h-5 text-theme-600"}) : BookmarkIcon({className: "w-5 h-5"})} ${t('save')}
                         </button>
                         <button id="close-tafsir" class="w-12 h-12 flex items-center justify-center rounded-full bg-white border border-slate-200 text-slate-500 hover:text-slate-700 transition-colors">
                             ${CloseIcon({className: "w-6 h-6"})}

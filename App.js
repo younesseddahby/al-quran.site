@@ -151,7 +151,7 @@ const App = (rootElement) => {
                                 ${BackIcon({className: "w-5 h-5"})}
                             </button>
                         ` : ''}
-                        <h1 dir="ltr" aria-label="Al Quran Web" class="text-base md:text-lg font-bold text-[#101828] whitespace-nowrap">Al Quran <span class="text-theme-700">Web</span></h1>
+                        <h1 dir="ltr" aria-label="Al Quran Web" class="text-base md:text-lg font-bold text-[#101828] whitespace-nowrap">Al Quran&nbsp;<span class="text-theme-700">Web</span></h1>
                     </div>
                     <nav class="hidden lg:flex items-center gap-1 text-sm font-medium">
                          ${getTabs().map(tab => `

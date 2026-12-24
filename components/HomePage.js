@@ -244,6 +244,25 @@ const renderNextPrayerCard = (container, state) => {
 
     const fill = () => {
         if (!state.prayerTimes) {
+            const savedLocation = parseStored('prayerLocation');
+            const hasSavedLocation = !!(savedLocation && (savedLocation.city || savedLocation.lat));
+            if (hasSavedLocation && !state.prayerSettled) {
+                // Saved location exists but times are still loading: show a
+                // labeled skeleton, never the "not set up" message.
+                card.innerHTML = `
+                    <div class="flex items-center gap-4" role="status" aria-label="${t('loadingPrayerTimes')}">
+                        <div class="icon-square">
+                            ${ClockIcon({ className: 'w-5 h-5' })}
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <p class="font-bold text-sm text-slate-900">${t('prayerTimes')}</p>
+                            <p class="text-xs text-slate-500 mt-0.5">${t('loadingPrayerTimes')}</p>
+                            <div class="h-2 rounded-full bg-slate-100 animate-pulse mt-2 w-2/3" aria-hidden="true"></div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
             card.innerHTML = `
                 <div class="flex items-center justify-between gap-4">
                     <div class="flex items-center gap-4">
@@ -315,8 +334,7 @@ const renderContinueReading = (container) => {
 const renderDailyVerse = (container) => {
     const card = document.createElement('div');
     card.id = 'daily-ayah-widget';
-    card.className = 'arch-card flex flex-col items-center justify-center w-full mx-auto bg-white border border-[#e4e7ec] px-5 pb-6 pt-8 md:px-8 md:pt-10 text-center';
-    card.style.maxWidth = '620px'; card.style.height = '100%';
+    card.className = 'arch-card daily-card flex flex-col items-center justify-start bg-white border border-[#e4e7ec] px-5 pb-6 pt-10 md:px-8 md:pt-12 text-center';
     card.innerHTML = `
         <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-theme-700 mb-3">${t('verseOfTheDay')}</p>
         <p id="daily-ayah-arabic" dir="rtl" class="font-amiri text-2xl md:text-3xl leading-[2] text-center text-[#101828]"></p>
@@ -332,8 +350,7 @@ const renderDailyVerse = (container) => {
 const renderDailyHadith = (container) => {
     const card = document.createElement('div');
     card.id = 'daily-hadith-widget';
-    card.className = 'arch-card flex flex-col items-center justify-center w-full mx-auto bg-white border border-[#e4e7ec] px-5 pb-6 pt-8 md:px-8 md:pt-10 text-center';
-    card.style.maxWidth = '620px'; card.style.height = '100%';
+    card.className = 'arch-card daily-card flex flex-col items-center justify-start bg-white border border-[#e4e7ec] px-5 pb-6 pt-10 md:px-8 md:pt-12 text-center';
     card.innerHTML = `
         <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-theme-700 mb-3">${t('hadithOfTheDay')}</p>
         <p id="daily-hadith-text" class="text-base leading-relaxed text-[#101828]">...</p>
@@ -447,7 +464,7 @@ export const renderHomePage = (container, props) => {
         if (topRow.children.length === 1) topRow.firstElementChild.classList.add('lg:col-span-2');
         homeWrapper.appendChild(topRow);
         const dailyRow = document.createElement('div');
-        dailyRow.className = 'grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch max-w-[1280px] mx-auto w-full';
+        dailyRow.className = 'daily-row';
         const dailyVerseCard = renderDailyVerse(dailyRow);
         const dailyHadithCard = renderDailyHadith(dailyRow);
         homeWrapper.appendChild(dailyRow);
@@ -465,6 +482,7 @@ export const renderHomePage = (container, props) => {
         // --- Asynchronously fetch and fill the dynamic sections ---
         getPrayerTimes().then(times => {
             state.prayerTimes = times;
+            state.prayerSettled = true;
             if (state.fillNextPrayer) state.fillNextPrayer();
             if (times && state.nextPrayer) {
                 clearInterval(countdownInterval);

@@ -53,15 +53,16 @@ export const renderLibrary = (container, props = {}) => {
     const attachmentHtml = (item) => (item.attachments || []).filter(att => /^https?:\/\//i.test(att.url || '')).map(att => {
         const url = esc(att.url);
         const label = esc(att.description || item.title);
-        const meta = [att.extension_type, att.size].filter(Boolean).join(' · ');
+        const isPdf = /pdf/i.test(att.extension_type || '');
+        const meta = [isPdf ? null : att.extension_type, att.size].filter(Boolean).join(' · ');
         if (/mp3|wav|ogg/i.test(att.extension_type || '')) {
             return `<div class="mt-3"><audio controls preload="none" class="w-full" src="${url}"></audio><p class="text-[11px] text-slate-500 mt-1">${label}${meta ? ` (${esc(meta)})` : ''}</p></div>`;
         }
         if (/mp4|webm|mov/i.test(att.extension_type || '')) {
             return `<div class="mt-3"><video controls preload="none" playsinline class="w-full rounded-xl bg-black" src="${url}"></video><p class="text-[11px] text-slate-500 mt-1">${label}${meta ? ` (${esc(meta)})` : ''}</p></div>`;
         }
-        const openLabel = /pdf/i.test(att.extension_type || '') ? t('openPdf') : `${t('openFile') || 'Open file'}${att.extension_type ? ` (${String(att.extension_type).toUpperCase()})` : ''}`;
-        return `<a href="${url}" target="_blank" rel="noopener" class="inline-flex mt-3 px-3 py-1.5 btn-primary rounded-lg text-[12px] font-bold min-h-[44px] px-3 inline-flex items-center"><bdi>${esc(openLabel)}</bdi>${meta ? ` · ${esc(meta)}` : ''}</a>`;
+        const openLabel = isPdf ? t('openPdf') : `${t('openFile') || 'Open file'}${att.extension_type ? ` (${String(att.extension_type).toUpperCase()})` : ''}`;
+        return `<a href="${url}" target="_blank" rel="noopener" aria-label="${esc(openLabel)}" class="mt-3 px-3 py-1.5 btn-primary rounded-lg text-[12px] font-bold min-h-[44px] inline-flex items-center"><bdi>${esc(openLabel)}</bdi>${meta ? ` · ${esc(meta)}` : ''}</a>`;
     }).join('');
 
     const render = () => {
