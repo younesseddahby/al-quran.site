@@ -673,7 +673,7 @@ const App = (rootElement) => {
     initI18n(state.language);
     handleInitialRouting();
     applyStyles();
-    appContainer.className = 'min-h-screen bg-parchment text-ink transition-colors duration-300';
+    appContainer.className = 'min-h-screen text-ink transition-colors duration-300';
     [header, mainContent, mobileNavPlaceholder, mobileNav].forEach(el => appContainer.appendChild(el));
     rootElement.innerHTML = ''; rootElement.appendChild(appContainer);
 
