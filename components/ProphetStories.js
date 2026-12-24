@@ -1,3 +1,4 @@
+import { sourceNoticeHtml } from '../utils/sourceNotice.js';
 
 import { t, getCurrentLanguage } from '../i18n.js';
 import { PROPHET_STORIES } from '../src/data/prophetStoriesData.js';
@@ -28,6 +29,7 @@ export const renderProphetStories = (container, props) => {
             renderStoryView(wrapper);
         }
 
+        wrapper.insertAdjacentHTML('afterbegin', sourceNoticeHtml());
         container.appendChild(wrapper);
     };
 

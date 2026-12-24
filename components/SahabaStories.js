@@ -1,3 +1,4 @@
+import { sourceNoticeHtml } from '../utils/sourceNotice.js';
 
 import { t, getCurrentLanguage } from '../i18n.js';
 import { SAHABA_LIST, SAHABA_CONTENT } from '../src/data/sahabaData.js';
@@ -27,6 +28,7 @@ export const renderSahabaStories = (container, props) => {
             renderStoryView(wrapper);
         }
 
+        wrapper.insertAdjacentHTML('afterbegin', sourceNoticeHtml());
         container.appendChild(wrapper);
     };
 

@@ -6,6 +6,16 @@ import { fetchWithRetry } from '../utils/fetchUtils.js';
 import { fetchQuranEncListCached } from '../utils/quranEncCache.js';
 
 const TAFSIR_CACHE = new Map();
+// Per-ayah recitation (EveryAyah, same reciter set as QuranData RECITERS).
+const AYAH_RECITERS = [
+    { id: 'Alafasy_128kbps', name: 'Mishary Rashid Alafasy' },
+    { id: 'Husary_128kbps', name: 'Mahmoud Khalil Al-Husary' },
+    { id: 'Minshawy_Murattal_128kbps', name: 'Mohamed Siddiq El-Minshawi' },
+    { id: 'Abdurrahmaan_As-Sudais_192kbps', name: 'Abdul Rahman Al-Sudais' },
+    { id: 'Ghamadi_40kbps', name: 'Saad Al-Ghamdi' },
+];
+const ayahAudioUrl = (reciter, surah, ayah) =>
+    `https://everyayah.com/data/${reciter}/${String(surah).padStart(3,'0')}${String(ayah).padStart(3,'0')}.mp3`;
 
 // QuranEnc (IslamHouse) translations, used under the terms agreed with
 // Abdullah Radman: text shown in full exactly as published, source shown
@@ -242,6 +252,78 @@ export const renderQuranReader = (container, cache, props) => {
         }
     };
 
+    // --- Per-ayah audio: play/pause, repeat count, range playback ---
+    let ayahAudio = null, audioState = { surah: 0, ayah: 0, repeatsLeft: 0, rangeEnd: 0 };
+    const stopAyahAudio = () => { if (ayahAudio) { ayahAudio.pause(); ayahAudio = null; } audioState = { surah: 0, ayah: 0, repeatsLeft: 0, rangeEnd: 0 }; updateAudioButtons(); };
+    const updateAudioButtons = () => {
+        contentArea.querySelectorAll('.play-ayah-btn').forEach(btn => {
+            const playing = ayahAudio && !ayahAudio.paused && parseInt(btn.dataset.surah) === audioState.surah && parseInt(btn.dataset.ayah) === audioState.ayah;
+            btn.innerHTML = playing ? '❚❚' : '▶';
+            btn.setAttribute('aria-label', `${playing ? 'Pause' : 'Play'} ayah ${btn.dataset.ayah}`);
+        });
+    };
+    const playAyahAudio = (surahNum, ayahNum) => {
+        if (ayahAudio && audioState.surah === surahNum && audioState.ayah === ayahNum) {
+            if (ayahAudio.paused) ayahAudio.play().catch(() => {}); else ayahAudio.pause();
+            updateAudioButtons(); return;
+        }
+        const reciter = localStorage.getItem('ayahReciter') || AYAH_RECITERS[0].id;
+        const repeat = parseInt(localStorage.getItem('ayahRepeat') || '1', 10);
+        const range = parseInt(localStorage.getItem('ayahRange') || '1', 10);
+        audioState = { surah: surahNum, ayah: ayahNum, repeatsLeft: Math.max(1, repeat) - 1, rangeEnd: ayahNum + Math.max(1, range) - 1 };
+        startAyahAudio(reciter);
+    };
+    const startAyahAudio = (reciter) => {
+        if (ayahAudio) ayahAudio.pause();
+        ayahAudio = new Audio(ayahAudioUrl(reciter, audioState.surah, audioState.ayah));
+        ayahAudio.onended = () => {
+            if (audioState.repeatsLeft > 0) { audioState.repeatsLeft--; startAyahAudio(reciter); return; }
+            const total = state.pageData?.numberOfAyahs || audioState.ayah;
+            if (audioState.ayah < Math.min(audioState.rangeEnd, total)) {
+                audioState.ayah++;
+                audioState.repeatsLeft = Math.max(1, parseInt(localStorage.getItem('ayahRepeat') || '1', 10)) - 1;
+                scrollToAyah(audioState.ayah);
+                startAyahAudio(reciter); return;
+            }
+            stopAyahAudio();
+        };
+        ayahAudio.onerror = () => { stopAyahAudio(); if (window.showToast) window.showToast('Audio unavailable for this ayah', 'error'); };
+        ayahAudio.play().catch(() => updateAudioButtons());
+        updateAudioButtons();
+    };
+
+    // --- Share ayah as image card (canvas, no external service) ---
+    const shareAyahImage = async (surahNum, ayahNum) => {
+        const surah = state.surahs.find(s => s.number === surahNum) || state.pageData;
+        const ayah = state.pageData?.ayahs.find(a => a.numberInSurah === ayahNum);
+        if (!ayah) return;
+        const W = 1080, H = 1080, c = document.createElement('canvas'); c.width = W; c.height = H;
+        const x = c.getContext('2d');
+        x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+        x.fillStyle = '#2563eb'; x.fillRect(0, 0, W, 14);
+        const wrap = (text, font, maxW) => { x.font = font; const words = String(text || '').split(/\s+/); const lines = []; let line = '';
+            for (const w of words) { const test = line ? line + ' ' + w : w; if (x.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test; }
+            if (line) lines.push(line); return lines; };
+        let y = 150;
+        x.fillStyle = '#0f172a'; x.textAlign = 'center';
+        for (const line of wrap(ayah.text, '64px Amiri, serif', W - 160).slice(0, 6)) { x.font = '64px Amiri, serif'; x.fillText(line, W / 2, y); y += 96; }
+        y += 30; x.fillStyle = '#334155';
+        for (const line of wrap(ayah.translation || '', '36px Georgia, serif', W - 180).slice(0, 7)) { x.font = '36px Georgia, serif'; x.fillText(line, W / 2, y); y += 52; }
+        x.fillStyle = '#2563eb'; x.font = 'bold 34px sans-serif';
+        x.fillText(`Quran ${surah.englishName} ${surahNum}:${ayahNum}`, W / 2, H - 150);
+        x.fillStyle = '#64748b'; x.font = '26px sans-serif';
+        if (state.pageData?.attribution) x.fillText(state.pageData.attribution, W / 2, H - 100);
+        x.fillText('al-quran.site', W / 2, H - 58);
+        const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+        if (!blob) return;
+        const file = new File([blob], `quran-${surahNum}-${ayahNum}.png`, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try { await navigator.share({ files: [file], title: `Quran ${surahNum}:${ayahNum}` }); return; } catch (e) { /* fall through to download */ }
+        }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    };
+
     const shareAyah = async (surahNum, ayahNum) => {
         const surah = state.surahs.find(s => s.number === surahNum) || state.pageData;
         const ayah = state.pageData?.ayahs.find(a => a.numberInSurah === ayahNum);
@@ -432,6 +514,8 @@ export const renderQuranReader = (container, cache, props) => {
                                 <button aria-label="Bookmark ayah ${a.numberInSurah}" class="bookmark-ayah-btn min-w-[44px] min-h-[44px] flex items-center justify-center rounded-md hover:bg-theme-100 text-slate-500 hover:text-theme-600 transition-colors" data-surah="${state.pageData.number}" data-ayah="${a.numberInSurah}">
                                     ${isBookmarked ? BookmarkSolidIcon({className: "w-3.5 h-3.5 md:w-4 md:h-4 text-theme-600"}) : BookmarkIcon({className: "w-3.5 h-3.5 md:w-4 md:h-4"})}
                                 </button>
+                                <button aria-label="Play ayah ${a.numberInSurah}" class="play-ayah-btn min-w-[44px] min-h-[44px] flex items-center justify-center rounded-md hover:bg-theme-100 text-slate-500 hover:text-theme-600 transition-colors text-sm" data-surah="${state.pageData.number}" data-ayah="${a.numberInSurah}">▶</button>
+                                <button aria-label="Share ayah ${a.numberInSurah} as image" class="share-image-btn min-w-[44px] min-h-[44px] flex items-center justify-center rounded-md hover:bg-theme-100 text-slate-500 hover:text-theme-600 transition-colors text-sm" data-surah="${state.pageData.number}" data-ayah="${a.numberInSurah}">🖼</button>
                                 <button aria-label="Share ayah ${a.numberInSurah}" class="share-ayah-btn min-w-[44px] min-h-[44px] flex items-center justify-center rounded-md hover:bg-theme-100 text-slate-500 hover:text-theme-600 transition-colors" data-surah="${state.pageData.number}" data-ayah="${a.numberInSurah}">
                                     ${ShareIcon({className: "w-3.5 h-3.5 md:w-4 md:h-4"})}
                                 </button>
@@ -473,6 +557,13 @@ export const renderQuranReader = (container, cache, props) => {
                         shareAyah(surahNum, ayahNum);
                     };
                 });
+                container.querySelectorAll('.play-ayah-btn').forEach(btn => {
+                    btn.onclick = (e) => { e.stopPropagation(); playAyahAudio(parseInt(btn.dataset.surah), parseInt(btn.dataset.ayah)); };
+                });
+                container.querySelectorAll('.share-image-btn').forEach(btn => {
+                    btn.onclick = (e) => { e.stopPropagation(); shareAyahImage(parseInt(btn.dataset.surah), parseInt(btn.dataset.ayah)); };
+                });
+                updateAudioButtons();
             }
         };
 
@@ -773,6 +864,21 @@ export const renderQuranReader = (container, cache, props) => {
                             ${escapeHtml((quranEncMeta(state.translationKey, state.translations)?.title) || state.translationKey)} ▾
                         </button>
                         ${s.attribution ? `<p class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(s.attribution)}</p>` : ''}
+                        <div class="flex flex-wrap items-center justify-center gap-2 mt-1" aria-label="Ayah audio settings">
+                            <select id="ayah-reciter" aria-label="Reciter" class="min-h-[44px] px-2 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 text-[12px] font-bold text-slate-600 dark:text-slate-300">
+                                ${AYAH_RECITERS.map(r => `<option value="${r.id}" ${r.id === (localStorage.getItem('ayahReciter') || AYAH_RECITERS[0].id) ? 'selected' : ''}>${r.name}</option>`).join('')}
+                            </select>
+                            <label class="text-[12px] font-bold text-slate-500">Repeat
+                                <select id="ayah-repeat" aria-label="Repeat each ayah" class="min-h-[44px] px-2 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 text-[12px] font-bold text-slate-600 dark:text-slate-300">
+                                    ${[1,2,3,5,10].map(n => `<option value="${n}" ${String(n) === (localStorage.getItem('ayahRepeat') || '1') ? 'selected' : ''}>${n}×</option>`).join('')}
+                                </select>
+                            </label>
+                            <label class="text-[12px] font-bold text-slate-500">Range
+                                <select id="ayah-range" aria-label="Ayahs to play in sequence" class="min-h-[44px] px-2 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 text-[12px] font-bold text-slate-600 dark:text-slate-300">
+                                    ${[1,3,5,10,20].map(n => `<option value="${n}" ${String(n) === (localStorage.getItem('ayahRange') || '1') ? 'selected' : ''}>${n} ayahs</option>`).join('')}
+                                </select>
+                            </label>
+                        </div>
                     </div>
 
                     <div class="text-center mb-2 md:mb-4 relative z-10">
@@ -878,6 +984,9 @@ export const renderQuranReader = (container, cache, props) => {
         };
         contentArea.querySelector('#jump-trigger').onclick = () => setModalState({ isJumpModal: true });
         contentArea.querySelector('#settings-trigger').onclick = () => setModalState({ isSettingsModal: true });
+        contentArea.querySelector('#ayah-reciter')?.addEventListener('change', e => localStorage.setItem('ayahReciter', e.target.value));
+        contentArea.querySelector('#ayah-repeat')?.addEventListener('change', e => localStorage.setItem('ayahRepeat', e.target.value));
+        contentArea.querySelector('#ayah-range')?.addEventListener('change', e => localStorage.setItem('ayahRange', e.target.value));
         const translationLine = contentArea.querySelector('#translation-line');
         if (translationLine) translationLine.onclick = () => setModalState({ isSettingsModal: true });
         if (!state.translations.length) {
@@ -1013,6 +1122,12 @@ export const renderQuranReader = (container, cache, props) => {
                     ${state.tafsirData.attribution ? `<p class="text-[11px] text-slate-500 mt-3">${escapeHtml(state.tafsirData.attribution)}</p>` : ''}
                 </div>` : (state.pageData?.attribution && lang !== 'ar' ? `<p class="text-[11px] text-slate-500 mb-10">${escapeHtml(state.pageData.attribution)}</p>` : '')}
 
+                <div class="mb-10">
+                    <p class="text-xs font-bold text-theme-600 uppercase tracking-widest mb-3">Word by word</p>
+                    <div id="wbw-words" class="flex flex-wrap gap-2" dir="rtl"><p class="text-sm text-slate-500">Loading…</p></div>
+                    <p class="text-[11px] text-slate-500 mt-3">Word-by-word: Quran.com API. Source: quran.com</p>
+                </div>
+
                 <div class="flex flex-col gap-4">
                     <button id="tafsir-ai-btn" class="w-full py-4 rounded-2xl bg-theme-500 text-white font-bold flex items-center justify-center gap-3 hover:bg-theme-600 transition-all active:scale-[0.98] shadow-lg">
                         ${SparklesIcon({className: "w-5 h-5"})}
@@ -1021,6 +1136,23 @@ export const renderQuranReader = (container, cache, props) => {
                 </div>
             </div>`;
         
+        // Word-by-word (quran.com API, verified live; English gloss + transliteration).
+        if (state.activeTafsirAyah?.surah && ayahNum) {
+            const wbwEl = modal.querySelector('#wbw-words');
+            fetchWithRetry(`https://api.quran.com/api/v4/verses/by_key/${state.activeTafsirAyah.surah}:${ayahNum}?words=true&word_fields=text_uthmani`)
+                .then(r => r.json())
+                .then(data => {
+                    const words = (data.verse?.words || []).filter(w => w.char_type_name === 'word');
+                    if (!wbwEl?.isConnected) return;
+                    wbwEl.innerHTML = words.length ? words.map(w => `
+                        <span class="inline-flex flex-col items-center px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                            <span class="font-amiri text-xl text-slate-900 dark:text-white">${escapeHtml(w.text_uthmani || w.text || '')}</span>
+                            <span class="text-[11px] text-slate-500" dir="ltr">${escapeHtml(w.transliteration?.text || '')}</span>
+                            <span class="text-[12px] font-bold text-slate-700 dark:text-slate-200" dir="ltr">${escapeHtml(w.translation?.text || '')}</span>
+                        </span>`).join('') : '<p class="text-sm text-slate-500">Word-by-word unavailable.</p>';
+                })
+                .catch(() => { if (wbwEl?.isConnected) wbwEl.innerHTML = '<p class="text-sm text-slate-500">Word-by-word unavailable offline.</p>'; });
+        }
         modal.querySelector('#close-tafsir').onclick = () => setModalState({ isTafsirModal: false, loadingTafsir: false });
         modal.querySelector('#tafsir-bookmark-btn')?.addEventListener('click', () => {
             const surahNum = state.pageData.number;

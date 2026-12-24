@@ -1,3 +1,4 @@
+import { sourceNoticeHtml } from '../utils/sourceNotice.js';
 
 import { t, getCurrentLanguage } from '../i18n.js';
 import { SEERAH_CHAPTERS, SEERAH_CONTENT } from '../src/data/seerahData.js';
@@ -22,6 +23,7 @@ export const renderSeerah = (container, props) => {
             renderContent(wrapper);
         }
 
+        wrapper.insertAdjacentHTML('afterbegin', sourceNoticeHtml());
         container.appendChild(wrapper);
     };
 

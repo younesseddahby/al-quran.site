@@ -1,21 +1,30 @@
 {
+  "name": "Al Quran Web",
   "short_name": "Al Quran",
-  "name": "The Holy Quran App",
-  "description": "Experience the Holy Quran online with translations, audio recitations, prayer times, and daily Islamic reminders. Your all-in-one digital Islamic companion.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#2563eb",
+  "background_color": "#ffffff",
+  "description": "Read and listen to the Holy Quran with translations, tafsir, hadith and prayer times. Free for everyone.",
   "icons": [
     {
-      "src": "android-chrome-192x192.png",
+      "src": "/android-chrome-192x192.png",
       "type": "image/png",
-      "sizes": "192x192"
+      "sizes": "192x192",
+      "purpose": "any"
     },
     {
-      "src": "android-chrome-512x512.png",
+      "src": "/android-chrome-512x512.png",
       "type": "image/png",
-      "sizes": "512x512"
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "type": "image/png",
+      "sizes": "180x180"
     }
-  ],
-  "start_url": ".",
-  "display": "standalone",
-  "theme_color": "#0d9488",
-  "background_color": "#f9fafb"
+  ]
 }

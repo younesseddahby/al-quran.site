@@ -37,3 +37,10 @@ if (!rootElement) {
 
 // Initialize the application
 App(rootElement);
+
+// PWA: register service worker (offline shell + last-read surahs/translations).
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}

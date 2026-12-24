@@ -470,8 +470,9 @@ const App = (rootElement) => {
         if (state.activeTab === 'quran' && CACHE.selectedSurah && CACHE.readerView === 'reader') {
             const surahNum = CACHE.selectedSurah.number;
             const slug = Object.keys(SURAH_SLUGS).find(key => SURAH_SLUGS[key] === surahNum) || surahNum;
-            title = `Surah ${slug.toString().replace(/-/g, ' ').toUpperCase()} | Read Quran Online`;
-            description = `Read Surah ${slug.toString().replace(/-/g, ' ')} with translation and audio. Explore the meanings and lessons of this chapter from the Holy Quran.`;
+            const surahName = slug.toString().split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('-');
+            title = `Surah ${surahName} (${surahNum}) | Read Quran Online with Translation & Tafsir`;
+            description = `Read Surah ${surahName}, chapter ${surahNum} of the Holy Quran, with translation, tafsir and per-ayah audio recitation. Free on Al Quran Web.`;
             canonical = `${baseUrl}/surah/${slug}`;
         } else {
             const data = seoData[state.activeTab] || seoData.home;
@@ -499,6 +500,18 @@ const App = (rootElement) => {
             document.head.appendChild(link);
         }
         link.setAttribute('href', canonical);
+        // Keep Open Graph / Twitter in sync for shared surah links.
+        const setMeta = (selector, attr, value) => {
+            let el = document.querySelector(selector);
+            if (!el) { el = document.createElement('meta'); const m = selector.match(/\[(\w+)="([^"]+)"\]/); if (m) el.setAttribute(m[1], m[2]); document.head.appendChild(el); }
+            el.setAttribute(attr, value);
+        };
+        setMeta('meta[property="og:title"]', 'content', title);
+        setMeta('meta[property="og:description"]', 'content', description);
+        setMeta('meta[property="og:url"]', 'content', canonical);
+        setMeta('meta[name="twitter:title"]', 'content', title);
+        setMeta('meta[name="twitter:description"]', 'content', description);
+        setMeta('meta[name="twitter:url"]', 'content', canonical);
     };
 
     const render = () => {
