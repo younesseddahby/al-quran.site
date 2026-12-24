@@ -107,9 +107,9 @@ const renderHadithBooks = (container, props = {}) => {
         </div>
       </div>
       
-      <div class="divide-y divide-slate-200/70">
+      <div class="space-y-2">
         ${COLLECTIONS.map(col => `
-          <button type="button" data-collection="${col.slug}" class="group w-full text-left ${isRtl ? 'text-right' : ''} py-3 flex items-center gap-3 relative overflow-hidden">
+          <button type="button" data-collection="${col.slug}" class="group surface-card w-full text-left ${isRtl ? 'text-right' : ''} px-4 py-3.5 flex items-center gap-3 relative overflow-hidden">
             
             <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center relative z-10 shadow-sm group-hover:bg-theme-500/10 group-hover:text-theme-600 transition-all duration-500">
               ${BookOpenIcon({className: "w-4 h-4"})}

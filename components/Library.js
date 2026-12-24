@@ -63,7 +63,7 @@ export const renderLibrary = (container, props = {}) => {
             return `<div class="mt-3"><video controls preload="none" playsinline class="w-full rounded-xl bg-black" src="${url}"></video><p class="text-[11px] text-slate-500 mt-1">${label}${meta ? ` (${esc(meta)})` : ''}</p></div>`;
         }
         const openLabel = isPdf ? t('openPdf') : `${t('openFile') || 'Open file'}${att.extension_type ? ` (${String(att.extension_type).toUpperCase()})` : ''}`;
-        return `<a href="${url}" target="_blank" rel="noopener" aria-label="${esc(openLabel)}" class="mt-3 px-3 py-1.5 btn-primary rounded-lg text-[12px] font-bold min-h-[44px] inline-flex items-center"><bdi>${esc(openLabel)}</bdi>${meta ? ` · ${esc(meta)}` : ''}</a>`;
+        return `<a href="${url}" target="_blank" rel="noopener" aria-label="${esc(openLabel)}" class="px-3 py-1.5 btn-primary rounded-lg text-[12px] font-bold min-h-[44px] inline-flex items-center justify-center max-w-full break-words text-center"><bdi>${esc(openLabel)}</bdi>${meta ? ` · ${esc(meta)}` : ''}</a>`;
     }).join('');
 
     const render = () => {
@@ -102,8 +102,10 @@ export const renderLibrary = (container, props = {}) => {
                         <h3 class="font-bold text-sm text-slate-800 leading-snug break-words">${esc(item.title)}</h3>
                         ${item.description ? `<p class="text-xs text-slate-500 leading-relaxed mt-1 break-words">${esc(item.description)}</p>` : ''}
                         <p class="text-[12px] text-slate-600 mt-2 break-words"><bdi>${linkifySource(attributionOf(item))}</bdi></p>
+                        <div class="mt-3 flex flex-wrap items-center gap-2">
                         ${attachmentHtml(item)}
-                        <button type="button" data-share="${i}" class="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[12px] font-bold text-slate-600">${ShareIcon({ className: 'w-3.5 h-3.5' })} ${esc(t('share'))}</button>
+                        <button type="button" data-share="${i}" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[12px] font-bold text-slate-600 min-h-[44px] max-w-full">${ShareIcon({ className: 'w-3.5 h-3.5' })} ${esc(t('share'))}</button>
+                        </div>
                     </div>
                 </article>`).join('')}
             </div>
