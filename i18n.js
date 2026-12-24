@@ -183,7 +183,7 @@ const loadTranslations = () => {
       asmaUlHusna: "أسماء الله الحسنى",
       relatedVerses: "آيات ذات صلة",
       surah: "سورة",
-      juz: "جزء",
+      juz: "الجزء",
       hizb: "حزب",
       ayah: "آية",
       verses: "الآيات",

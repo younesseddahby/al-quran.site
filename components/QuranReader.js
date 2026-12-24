@@ -707,7 +707,7 @@ export const renderQuranReader = (container, cache, props) => {
 
             const jumpTrigger = contentArea.querySelector('#jump-trigger');
             if (jumpTrigger) {
-                jumpTrigger.innerHTML = `${t('jump')} · <bdi dir="ltr">${state.pageData.number}:${num}</bdi>`;
+                jumpTrigger.innerHTML = `${t('jump')} <bdi dir="ltr">${state.pageData.number}:${num}</bdi>`;
             }
         } else if (retryCount < 10) {
             // If element not found, retry after a short delay (useful during batch rendering)
@@ -902,7 +902,7 @@ export const renderQuranReader = (container, cache, props) => {
                 state.ayahTouched = true;
                 setModalState({ activeAyah: ayahNum, isTafsirModal: true, loadingTafsir: true, activeTafsirAyah: { surah: state.pageData.number, ayah: ayahNum } });
                 const jumpTrigger = contentArea.querySelector('#jump-trigger');
-                if (jumpTrigger) jumpTrigger.innerHTML = `${t('jump')} · <bdi dir="ltr">${state.pageData.number}:${ayahNum}</bdi>`;
+                if (jumpTrigger) jumpTrigger.innerHTML = `${t('jump')} <bdi dir="ltr">${state.pageData.number}:${ayahNum}</bdi>`;
                 fetchTafsir(state.pageData.number, ayahNum);
             } catch (err) {
                 console.error('Ayah tap failed:', err);
@@ -950,7 +950,7 @@ export const renderQuranReader = (container, cache, props) => {
         if (contentArea.dataset.surahId == s.number && contentArea.dataset.translationKey === (s.translationKey || '') && contentArea.querySelector('#reader-topbar')) {
             const jumpTrigger = contentArea.querySelector('#jump-trigger');
             if (jumpTrigger) {
-                jumpTrigger.innerHTML = `${t('jump')} · <bdi dir="ltr">${s.number}:${state.activeAyah}</bdi>`;
+                jumpTrigger.innerHTML = `${t('jump')} <bdi dir="ltr">${s.number}:${state.activeAyah}</bdi>`;
             }
             
             // Remove spinner if processing is done
@@ -986,7 +986,7 @@ export const renderQuranReader = (container, cache, props) => {
                     <div class="min-w-0 flex-1 px-1">
                         <div class="flex items-center gap-2 min-w-0">
                             <h2 class="font-amiri text-xl md:text-2xl font-bold leading-none text-slate-900 truncate">${s.name}</h2>
-                            <button type="button" id="jump-trigger" aria-label="${t('jumpTo')}" title="${t('jumpTo')}" class="btn-primary px-3 min-h-[44px] rounded-full font-bold text-[12px] shrink-0">${t('jump')} · <bdi dir="ltr">${s.number}:${state.activeAyah}</bdi></button>
+                            <button type="button" id="jump-trigger" aria-label="${t('jumpTo')}" title="${t('jumpTo')}" class="btn-primary px-3 min-h-[44px] rounded-full font-bold text-[12px] shrink-0">${t('jump')} <bdi dir="ltr">${s.number}:${state.activeAyah}</bdi></button>
                         </div>
                         <p class="text-[12px] text-slate-600 uppercase tracking-wider font-bold truncate"><bdi>${s.englishName}</bdi> · ${revelationLabel(s.revelationType)} · <bdi>${s.numberOfAyahs}</bdi> ${t('ayahs')}</p>
                     </div>
@@ -1070,7 +1070,7 @@ export const renderQuranReader = (container, cache, props) => {
 
                 const jumpTrigger = contentArea.querySelector('#jump-trigger');
                 if (jumpTrigger) {
-                    jumpTrigger.innerHTML = `${t('jump')} · <bdi dir="ltr">${s.number}:${state.activeAyah}</bdi>`;
+                    jumpTrigger.innerHTML = `${t('jump')} <bdi dir="ltr">${s.number}:${state.activeAyah}</bdi>`;
                 }
                 const progressBar = contentArea.querySelector('#reader-progress');
                 const percentage = (state.activeAyah / s.numberOfAyahs) * 100;

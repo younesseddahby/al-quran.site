@@ -359,7 +359,7 @@ const renderDailyVerse = (container) => {
     // Inline sizing: the width cap must hold even if a stale stylesheet or
     // the Tailwind CDN sheet wins the cascade (rounds 2-3 CSS caps did not
     // reach the rendered cards in Youness's browser).
-    card.style.cssText = 'width:100%;max-width:620px;height:auto;min-height:0;box-sizing:border-box;margin-inline:auto;justify-self:center;';
+    card.style.cssText = 'width:100%;max-width:min(560px,100%);min-width:0;height:auto;min-height:0;box-sizing:border-box;margin-inline:auto;justify-self:center;overflow-wrap:anywhere;';
     card.innerHTML = `
         <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-theme-700 mb-3">${t('verseOfTheDay')}</p>
         <p id="daily-ayah-arabic" dir="rtl" class="font-amiri text-2xl md:text-3xl leading-[2] text-center text-[#101828]"></p>
@@ -376,7 +376,7 @@ const renderDailyHadith = (container) => {
     const card = document.createElement('div');
     card.id = 'daily-hadith-widget';
     card.className = 'arch-card daily-card flex flex-col items-center justify-start bg-white border border-[#e4e7ec] px-5 pb-6 pt-10 md:px-8 md:pt-12 text-center';
-    card.style.cssText = 'width:100%;max-width:620px;height:auto;min-height:0;box-sizing:border-box;margin-inline:auto;justify-self:center;';
+    card.style.cssText = 'width:100%;max-width:min(560px,100%);min-width:0;height:auto;min-height:0;box-sizing:border-box;margin-inline:auto;justify-self:center;overflow-wrap:anywhere;';
     card.innerHTML = `
         <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-theme-700 mb-3">${t('hadithOfTheDay')}</p>
         <p id="daily-hadith-text" class="text-base leading-relaxed text-[#101828]">...</p>
@@ -493,7 +493,7 @@ export const renderHomePage = (container, props) => {
         dailyRow.className = 'daily-row';
         // Inline row sizing; only the column count lives in CSS (.daily-row
         // media query) so mobile stays single-column full width.
-        dailyRow.style.cssText = 'display:grid;gap:24px;width:100%;max-width:1280px;margin-inline:auto;justify-content:center;justify-items:center;align-items:start;box-sizing:border-box;';
+        dailyRow.style.cssText = 'display:grid;gap:24px;width:100%;max-width:1160px;min-width:0;margin-inline:auto;justify-content:center;justify-items:center;align-items:start;box-sizing:border-box;';
         const dailyVerseCard = renderDailyVerse(dailyRow);
         const dailyHadithCard = renderDailyHadith(dailyRow);
         homeWrapper.appendChild(dailyRow);
