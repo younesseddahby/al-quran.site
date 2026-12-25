@@ -145,25 +145,25 @@ const App = (rootElement) => {
 
         header.innerHTML = `
             <div class="w-full px-4 sm:px-6 lg:px-10 xl:px-12">
-                <div class="flex justify-between items-center h-14 md:h-16">
-                    <div class="flex items-center gap-2 md:gap-3">
+                <div class="flex justify-between items-center h-10 md:h-11">
+                    <div class="flex items-center gap-1.5 md:gap-2">
                         ${!isHome ? `
-                            <button id="header-back-btn" class="min-w-[44px] min-h-[44px] -ml-2 rounded-full hover:bg-slate-50 transition-colors flex items-center justify-center gap-1 text-slate-600" aria-label="Home">
-                                ${BackIcon({className: "w-5 h-5"})}
+                            <button id="header-back-btn" class="min-w-[40px] min-h-[40px] -ml-2 rounded-full hover:bg-slate-50 transition-colors flex items-center justify-center gap-1 text-slate-600" aria-label="Home">
+                                ${BackIcon({className: "w-[18px] h-[18px]"})}
                             </button>
                         ` : ''}
-                        <h1 dir="ltr" aria-label="Al Quran Web" class="text-base md:text-lg font-bold text-[#101828] whitespace-nowrap">Al Quran&nbsp;<span class="text-theme-700">Web</span></h1>
+                        <h1 dir="ltr" aria-label="Al Quran Web" class="text-sm md:text-base font-bold text-[#101828] whitespace-nowrap">Al Quran&nbsp;<span class="text-theme-700">Web</span></h1>
                     </div>
-                    <nav class="hidden lg:flex items-center gap-1 text-sm font-medium">
+                    <nav class="hidden lg:flex items-center gap-0.5 text-[13px] font-medium">
                          ${getTabs().map(tab => `
-                            <button data-tab="${tab.id}" class="flex items-center gap-2 px-4 py-1.5 rounded-full transition-colors ${state.activeTab === tab.id ? 'text-theme-700 bg-theme-50 font-bold ring-1 ring-theme-100' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}">
-                                ${tab.icon({className: "w-4 h-4"})} <span>${tab.label}</span>
+                            <button data-tab="${tab.id}" class="flex items-center gap-1.5 px-3 py-1 rounded-full transition-colors ${state.activeTab === tab.id ? 'text-theme-700 bg-theme-50 font-bold ring-1 ring-theme-100' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}">
+                                ${tab.icon({className: "w-[15px] h-[15px]"})} <span>${tab.label}</span>
                             </button>
                         `).join('')}
                     </nav>
                     <div class="flex items-center gap-2">
-                        <button id="header-settings-btn" class="min-w-[44px] min-h-[44px] rounded-full hover:bg-slate-50 transition-colors text-slate-600 flex items-center justify-center" aria-label="Settings">
-                            ${SettingsIcon({className: "w-5 h-5"})}
+                        <button id="header-settings-btn" class="min-w-[40px] min-h-[40px] rounded-full hover:bg-slate-50 transition-colors text-slate-600 flex items-center justify-center" aria-label="Settings">
+                            ${SettingsIcon({className: "w-[18px] h-[18px]"})}
                         </button>
                     </div>
                 </div>
